@@ -9,22 +9,24 @@ import { TapTempo } from '@/components/TapTempo'
 import { SectionLabel, Select, Slider } from '@/components/ui'
 import { playSound, SOUND_LABELS, SOUNDS, type SoundType } from '@/lib/audio'
 import { haptic, useWakeLock } from '@/lib/device'
+import { useT } from '@/lib/i18n'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, lcm, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { useMetronome } from '@/store/metronome'
 import type { Instrument } from '@/types'
 
-const BEAT_OPTIONS: { value: number; label: string }[] = [
-  { value: 2, label: '2 Beats' },
-  { value: 3, label: '3 Beats (3/4)' },
-  { value: 4, label: '4 Beats (4/4)' },
-  { value: 5, label: '5 Beats (5/4)' },
-  { value: 6, label: '6 Beats (6/8)' },
-  { value: 7, label: '7 Beats (7/8)' },
-  { value: 8, label: '8 Beats' },
-  { value: 9, label: '9 Beats (9/8)' },
-  { value: 12, label: '12 Beats (12/8)' },
-  { value: 16, label: '16 Beats' },
+/** Beat counts, with the common time signature they correspond to. */
+const BEAT_OPTIONS: [beats: number, signature?: string][] = [
+  [2],
+  [3, '3/4'],
+  [4, '4/4'],
+  [5, '5/4'],
+  [6, '6/8'],
+  [7, '7/8'],
+  [8],
+  [9, '9/8'],
+  [12, '12/8'],
+  [16],
 ]
 
 interface CirclePreset {
@@ -33,6 +35,7 @@ interface CirclePreset {
 }
 
 export function CirclePage() {
+  const { t } = useT()
   const { bpm, setBpm, instruments, setInstruments, keepAwake } = useMetronome()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentBeats, setCurrentBeats] = useState<Record<string, number>>({})
@@ -165,7 +168,7 @@ export function CirclePage() {
 
       <div className="rounded-2xl border border-border/40 bg-card/40 p-3 backdrop-blur-sm">
         <p className="mb-1 text-center text-xs text-muted-foreground">
-          Klicke auf eine Position im Ring, um Beats ein-/auszuschalten
+          {t('circle.hint')}
         </p>
         <RhythmCircle
           instruments={instruments}
@@ -182,11 +185,11 @@ export function CirclePage() {
       </div>
 
       <section className="space-y-2">
-        <SectionLabel>Instrumente</SectionLabel>
+        <SectionLabel>{t('circle.instruments')}</SectionLabel>
 
         {instruments.length === 0 && (
           <p className="rounded-xl border border-dashed border-border/50 p-6 text-center text-sm text-muted-foreground">
-            Noch kein Instrument. Füge unten eines hinzu.
+            {t('circle.empty')}
           </p>
         )}
 
@@ -201,12 +204,14 @@ export function CirclePage() {
                 />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-semibold">{inst.name}</div>
-                  <div className="text-[11px] text-muted-foreground">{inst.beats} Beats</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {inst.beats} {t('common.beats')}
+                  </div>
                 </div>
 
                 <button
                   type="button"
-                  aria-label={inst.muted ? 'Ton an' : 'Stumm'}
+                  aria-label={inst.muted ? t('common.unmute') : t('common.mute')}
                   onClick={() => updateInstrument(inst.id, { muted: !inst.muted })}
                   className={`rounded-lg p-2 transition-colors ${
                     inst.muted ? 'text-muted-foreground/50' : 'text-muted-foreground hover:text-foreground'
@@ -217,7 +222,7 @@ export function CirclePage() {
 
                 <button
                   type="button"
-                  aria-label={`${inst.name} entfernen`}
+                  aria-label={t('common.remove', { name: inst.name })}
                   onClick={() => removeInstrument(inst.id)}
                   className="rounded-lg p-2 text-muted-foreground transition-colors hover:text-destructive"
                 >
@@ -227,7 +232,7 @@ export function CirclePage() {
 
               <div className="mt-2 flex items-center gap-3">
                 <Slider
-                  aria-label={`Lautstärke ${inst.name}`}
+                  aria-label={`${t('common.volume')} ${inst.name}`}
                   value={inst.volume}
                   onChange={(v) => updateInstrument(inst.id, { volume: v })}
                 />
@@ -241,12 +246,20 @@ export function CirclePage() {
 
         <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border/40 bg-card/40 p-3">
           <div className="flex flex-col gap-1">
-            <SectionLabel>Sound</SectionLabel>
-            <Select aria-label="Sound" value={newType} onChange={setNewType} options={SOUNDS} />
+            <SectionLabel>{t('common.sound')}</SectionLabel>
+            <Select aria-label={t('common.sound')} value={newType} onChange={setNewType} options={SOUNDS} />
           </div>
           <div className="flex flex-col gap-1">
-            <SectionLabel>Beats</SectionLabel>
-            <Select aria-label="Beats" value={newBeats} onChange={setNewBeats} options={BEAT_OPTIONS} />
+            <SectionLabel>{t('common.beats')}</SectionLabel>
+            <Select
+              aria-label={t('common.beats')}
+              value={newBeats}
+              onChange={setNewBeats}
+              options={BEAT_OPTIONS.map(([beats, signature]) => ({
+                value: beats,
+                label: `${beats} ${t('common.beats')}${signature ? ` (${signature})` : ''}`,
+              }))}
+            />
           </div>
           <button
             type="button"
@@ -254,7 +267,7 @@ export function CirclePage() {
             className="ml-auto flex h-9 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-all active:scale-95"
           >
             <Plus size={16} />
-            Hinzufügen
+            {t('common.add')}
           </button>
         </div>
       </section>

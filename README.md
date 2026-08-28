@@ -96,11 +96,25 @@ Noten. Ein Wechsel spielt den Sound sofort zur Probe an.
   Beides ist optional: iOS Safari kennt weder das eine noch das andere, dort
   bleibt der Ablenkungsfrei-Modus trotzdem nutzbar.
 
+## Sprache
+
+Die Oberfläche gibt es auf **Englisch** (Voreinstellung) und **Deutsch**,
+umschaltbar in den Einstellungen. Alle Texte liegen in `src/lib/i18n.tsx`; das
+deutsche Wörterbuch ist so typisiert, dass ein fehlender Schlüssel den Build
+bricht statt still auf Englisch zurückzufallen.
+
 ## Bedienung
 
 Start/Stopp ist auf allen drei Spielseiten ein schwebender Button unten rechts —
 er bleibt beim Scrollen immer erreichbar, denn am Notenständer greift man
 danach, ohne hinzusehen.
+
+Der Drehregler für das Tempo wird gedreht, nicht geschoben: der Winkel um die
+Mitte wird verfolgt und aufsummiert, 1° entspricht 0,55 BPM. Über den Punkt
+hinter dem Regler springt nichts, weil der Winkelsprung bei ±180° abgefangen
+wird; ganz nah an der Mitte, wo der Winkel bedeutungslos wird, greift eine
+Totzone. Im Metronome-Tab liegt zusätzlich eine kompakte Variante links unten,
+gegenüber vom Start/Stopp-Knopf.
 
 Die Kopfzeile ist auf jeder Seite gleich aufgebaut: links Zeichen und Schriftzug,
 mittig der Name des Tabs, rechts die Aktionen der Seite (Presets, im Practice-Tab

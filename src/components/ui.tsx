@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
@@ -62,6 +63,7 @@ export function Stepper({
   suffix?: string
   size?: 'md' | 'lg'
 }) {
+  const { t } = useT()
   const btn =
     'flex items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground active:scale-95'
   const dim = size === 'lg' ? 'h-11 w-11 text-xl' : 'h-8 w-8 text-base'
@@ -72,7 +74,7 @@ export function Stepper({
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label="weniger"
+          aria-label={t('common.less')}
           className={cn(btn, dim)}
           onClick={() => onChange(Math.max(min, value - step))}
         >
@@ -86,7 +88,7 @@ export function Stepper({
         </div>
         <button
           type="button"
-          aria-label="mehr"
+          aria-label={t('common.more')}
           className={cn(btn, dim)}
           onClick={() => onChange(Math.min(max, value + step))}
         >
@@ -179,6 +181,7 @@ export function Dialog({
   title: string
   children: ReactNode
 }) {
+  const { t } = useT()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -210,7 +213,7 @@ export function Dialog({
           <h2 className="font-display text-lg font-semibold">{title}</h2>
           <button
             type="button"
-            aria-label="Schließen"
+            aria-label={t('common.close')}
             onClick={onClose}
             className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
           >

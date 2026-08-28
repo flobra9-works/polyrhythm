@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { RhythmCell } from './NotationStaff'
 import { allCombos, defaultCombos } from '@/lib/rhythm'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
  * once and then leave alone.
  */
 export function ComboPicker({ noteValue, selected, onChange }: Props) {
+  const { t } = useT()
   const [open, setOpen] = useState(false)
   const combos = allCombos(noteValue)
   const chosen = new Set(selected)
@@ -42,7 +44,7 @@ export function ComboPicker({ noteValue, selected, onChange }: Props) {
         className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
       >
         <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-          Kombinationen
+          {t('practice.combos')}
         </span>
         <span className="flex-1 text-xs tabular-nums text-muted-foreground">
           {selected.length}/{combos.length}
@@ -57,14 +59,14 @@ export function ComboPicker({ noteValue, selected, onChange }: Props) {
         <div className="space-y-2 border-t border-border/40 px-3 py-3">
           <div className="flex justify-end gap-3 text-[11px] font-medium text-muted-foreground">
             <button type="button" className="hover:text-foreground" onClick={() => onChange(combos)}>
-              Alle
+              {t('common.all')}
             </button>
             <button
               type="button"
               className="hover:text-foreground"
               onClick={() => onChange(defaultCombos(noteValue))}
             >
-              Standard
+              {t('common.default')}
             </button>
           </div>
 
@@ -91,7 +93,7 @@ export function ComboPicker({ noteValue, selected, onChange }: Props) {
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Jede Zählzeit wird zufällig aus den ausgewählten Zellen gebaut.
+            {t('practice.combosHint')}
           </p>
         </div>
       )}

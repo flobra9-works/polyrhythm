@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Hand } from 'lucide-react'
 import { clamp, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { haptic } from '@/lib/device'
+import { useT } from '@/lib/i18n'
 
 /** Taps further apart than this start a new measurement. */
 const RESET_AFTER_MS = 2500
@@ -13,14 +14,15 @@ interface Props {
 }
 
 export function TapTempo({ onTempo }: Props) {
+  const { t } = useT()
   const taps = useRef<number[]>([])
   const [count, setCount] = useState(0)
   const [pulse, setPulse] = useState(false)
 
   useEffect(() => {
     if (!pulse) return
-    const t = window.setTimeout(() => setPulse(false), 120)
-    return () => window.clearTimeout(t)
+    const timer = window.setTimeout(() => setPulse(false), 120)
+    return () => window.clearTimeout(timer)
   }, [pulse])
 
   const tap = useCallback(() => {
@@ -53,7 +55,7 @@ export function TapTempo({ onTempo }: Props) {
       }`}
     >
       <Hand size={16} />
-      <span>Tap</span>
+      <span>{t('common.tap')}</span>
       {count >= 2 && <span className="text-xs tabular-nums opacity-60">{count}</span>}
     </button>
   )

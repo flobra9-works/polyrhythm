@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Clock, Flame, Repeat, TrendingUp } from 'lucide-react'
 import { useCollection } from '@/lib/storage'
 import { computeStreak, minutesToday, STREAK_MINUTES } from '@/lib/streak'
+import { useT } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 import type { PracticeSession } from '@/types'
 
@@ -11,12 +12,11 @@ interface DayTotal {
   loops: number
 }
 
-function formatDay(iso: string): string {
-  const d = new Date(iso + 'T00:00:00')
-  return `${d.getDate()}.${d.getMonth() + 1}.`
+function formatDay(iso: string, locale: string): string {
+  return new Date(iso + 'T00:00:00').toLocaleDateString(locale, { day: 'numeric', month: 'numeric' })
 }
 
-function Sparkline({ days }: { days: DayTotal[] }) {
+function Sparkline({ days, locale, unit }: { days: DayTotal[]; locale: string; unit: string }) {
   const W = 320
   const H = 120
   const PAD = 8
@@ -34,7 +34,7 @@ function Sparkline({ days }: { days: DayTotal[] }) {
   const area = `${line} L ${points[points.length - 1].x} ${H - PAD} L ${points[0].x} ${H - PAD} Z`
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Übungsminuten pro Tag">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={unit}>
       <defs>
         <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.28" />
@@ -51,7 +51,7 @@ function Sparkline({ days }: { days: DayTotal[] }) {
         <g key={i}>
           <circle cx={p.x} cy={p.y} r="3" fill="hsl(var(--primary))" />
           <title>
-            {formatDay(p.day.date)}: {p.day.minutes} min, {p.day.loops} Durchläufe
+            {formatDay(p.day.date, locale)}: {p.day.minutes} min
           </title>
         </g>
       ))}
@@ -70,6 +70,7 @@ function Stat({ icon, value, label }: { icon: React.ReactNode; value: string | n
 }
 
 export function StatsPage() {
+  const { t, locale } = useT()
   const { items } = useCollection<PracticeSession>('sessions')
 
   const days = useMemo<DayTotal[]>(() => {
@@ -94,8 +95,8 @@ export function StatsPage() {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h1 className="font-display text-2xl font-bold tracking-tight">Statistik</h1>
-        <p className="mt-1 text-xs text-muted-foreground">Deine Übungsfortschritte</p>
+        <h1 className="font-display text-2xl font-bold tracking-tight">{t('stats.title')}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">{t('stats.subtitle')}</p>
       </div>
 
       <div
@@ -110,16 +111,17 @@ export function StatsPage() {
         />
         <div className="font-display text-4xl font-bold tabular-nums">{streak}</div>
         <div className="text-xs font-medium text-muted-foreground">
-          {streak === 1 ? 'Tag in Folge' : 'Tage in Folge'}
+          {streak === 1 ? t('stats.streakOne') : t('stats.streakMany')}
         </div>
 
         <div className="mt-3 border-t border-border/40 pt-3">
           {todayDone ? (
-            <p className="text-xs text-primary">Heute geschafft — {today} Min geübt.</p>
+            <p className="text-xs text-primary">{t('stats.todayDone', { n: today })}</p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              Noch <span className="font-semibold text-foreground tabular-nums">{remaining} Min</span> heute, dann
-              zählt der Tag.
+              {t('stats.todayRemainingPre')}{' '}
+              <span className="font-semibold text-foreground tabular-nums">{remaining}</span>{' '}
+              {t('stats.todayRemaining')}
             </p>
           )}
           <div className="mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-muted">
@@ -132,28 +134,26 @@ export function StatsPage() {
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Stat icon={<Clock size={18} className="mx-auto" />} value={totalMinutes} label="Minuten" />
-        <Stat icon={<Repeat size={18} className="mx-auto" />} value={totalLoops} label="Durchläufe" />
-        <Stat icon={<TrendingUp size={18} className="mx-auto" />} value={days.length} label="Tage" />
+        <Stat icon={<Clock size={18} className="mx-auto" />} value={totalMinutes} label={t('stats.minutes')} />
+        <Stat icon={<Repeat size={18} className="mx-auto" />} value={totalLoops} label={t('stats.loops')} />
+        <Stat icon={<TrendingUp size={18} className="mx-auto" />} value={days.length} label={t('stats.days')} />
       </div>
 
       {days.length > 0 ? (
         <div className="rounded-2xl border border-border/40 bg-card/30 p-4 backdrop-blur-sm">
           <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-            Minuten pro Tag
+            {t('stats.minutesPerDay')}
           </div>
-          <Sparkline days={days} />
+          <Sparkline days={days} locale={locale} unit={t('stats.minutesPerDay')} />
           <div className="mt-2 flex justify-between text-[10px] tabular-nums text-muted-foreground">
-            <span>{formatDay(days[0].date)}</span>
-            <span>{formatDay(days[days.length - 1].date)}</span>
+            <span>{formatDay(days[0].date, locale)}</span>
+            <span>{formatDay(days[days.length - 1].date, locale)}</span>
           </div>
         </div>
       ) : (
         <div className="py-12 text-center">
-          <p className="text-sm text-muted-foreground">Noch keine Übungsdaten vorhanden.</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Übe im Practice-Modus, um Statistiken zu sammeln.
-          </p>
+          <p className="text-sm text-muted-foreground">{t('stats.empty')}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('stats.emptyHint')}</p>
         </div>
       )}
     </div>

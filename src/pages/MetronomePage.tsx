@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { BpmQuick } from '@/components/BpmQuick'
+import { FloatingDial } from '@/components/FloatingDial'
 import { FloatingPlay } from '@/components/FloatingPlay'
 import { HeaderActions } from '@/components/HeaderActions'
 import { PresetDialog } from '@/components/PresetDialog'
@@ -8,6 +9,7 @@ import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
 import { playSound, SOUNDS } from '@/lib/audio'
 import { haptic, useWakeLock } from '@/lib/device'
+import { useT } from '@/lib/i18n'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { useMetronome } from '@/store/metronome'
@@ -24,17 +26,11 @@ const TIME_SIGNATURES: [number, number][] = [
   [12, 8],
 ]
 
-const SUBDIVISIONS = [
-  { value: 1, label: '1/4' },
-  { value: 2, label: '1/8' },
-  { value: 4, label: '1/16' },
-  { value: 3, label: 'Triole' },
-]
-
 /** Maximum pendulum swing in degrees. */
 const SWING_DEG = 35
 
 export function MetronomePage() {
+  const { t } = useT()
   const { bpm, setBpm, metronomeConfig, setMetronomeConfig, keepAwake } = useMetronome()
   const { numerator, denominator, subdivision, volume, muted, accentSound, beatSound, subSound } = metronomeConfig
   const [isPlaying, setIsPlaying] = useState(false)
@@ -98,6 +94,20 @@ export function MetronomePage() {
   const angle = isPlaying ? swing * SWING_DEG : 0
   // One full sweep per beat, so it arrives exactly as the next beat sounds.
   const swingMs = (60 / bpm) * beatFactor() * 1000
+
+  const subdivisions = [
+    { value: 1, label: '1/4' },
+    { value: 2, label: '1/8' },
+    { value: 4, label: '1/16' },
+    { value: 3, label: t('metronome.triplet') },
+  ]
+
+  const signatures = TIME_SIGNATURES.map(([n, d]) => ({ value: `${n}/${d}`, label: `${n}/${d}` }))
+  const currentSignature = `${numerator}/${denominator}`
+  // A custom bar has to appear in the list, or the dropdown would show a lie.
+  const options = signatures.some((s) => s.value === currentSignature)
+    ? signatures
+    : [{ value: currentSignature, label: `${currentSignature} · ${t('metronome.custom')}` }, ...signatures]
 
   const soundRow = (label: string, value: MetronomeConfig['accentSound'], key: keyof MetronomeConfig) => (
     <div className="flex items-center justify-between gap-3">
@@ -176,10 +186,6 @@ export function MetronomePage() {
         </svg>
       </div>
 
-      <div className="text-center text-xs tabular-nums text-muted-foreground">
-        {numerator}/{denominator} · {bpm} BPM
-      </div>
-
       <div className="flex flex-wrap justify-center gap-2">
         {Array.from({ length: numerator }).map((_, i) => (
           <div
@@ -202,46 +208,7 @@ export function MetronomePage() {
         ))}
       </div>
 
-      <section className="space-y-2">
-        <SectionLabel className="text-center">Taktart</SectionLabel>
-        <div className="flex flex-wrap justify-center gap-2">
-          {TIME_SIGNATURES.map(([n, d]) => (
-            <Chip
-              key={`${n}/${d}`}
-              active={numerator === n && denominator === d}
-              onClick={() => patch({ numerator: n, denominator: d })}
-            >
-              {n}/{d}
-            </Chip>
-          ))}
-        </div>
-      </section>
-
-      <div className="flex items-center justify-center gap-4">
-        <SectionLabel>Custom</SectionLabel>
-        <Stepper value={numerator} onChange={(v) => patch({ numerator: v })} min={1} max={16} />
-        <span className="text-muted-foreground">/</span>
-        <Stepper value={denominator} onChange={(v) => patch({ denominator: v })} min={2} max={16} step={2} />
-      </div>
-
-      <section className="space-y-2">
-        <SectionLabel className="text-center">Unterteilung</SectionLabel>
-        <div className="flex flex-wrap justify-center gap-2">
-          {SUBDIVISIONS.map((s) => (
-            <Chip key={s.label} active={subdivision === s.value} onClick={() => patch({ subdivision: s.value })}>
-              {s.label}
-            </Chip>
-          ))}
-        </div>
-      </section>
-
-      <section className="space-y-3 rounded-xl border border-border/40 bg-card/40 p-4">
-        <SectionLabel>Sounds</SectionLabel>
-        {soundRow('Eins', accentSound, 'accentSound')}
-        {soundRow('Zählzeit', beatSound, 'beatSound')}
-        {soundRow('Unterteilung', subSound, 'subSound')}
-      </section>
-
+      {/* Tempo sits directly under the metronome — it is what you reach for most. */}
       <div className="space-y-3">
         <div className="flex items-center justify-center gap-5">
           <Stepper
@@ -257,18 +224,58 @@ export function MetronomePage() {
         <BpmQuick bpm={bpm} onChange={setBpm} />
       </div>
 
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border/40 bg-card/40 p-3">
+        <SectionLabel>{t('metronome.timeSignature')}</SectionLabel>
+        <Select
+          aria-label={t('metronome.timeSignature')}
+          value={currentSignature}
+          onChange={(v) => {
+            const [n, d] = v.split('/').map(Number)
+            patch({ numerator: n, denominator: d })
+          }}
+          options={options}
+          className="w-36"
+        />
+      </div>
+
+      <div className="flex items-center justify-center gap-4">
+        <SectionLabel>{t('metronome.custom')}</SectionLabel>
+        <Stepper value={numerator} onChange={(v) => patch({ numerator: v })} min={1} max={16} />
+        <span className="text-muted-foreground">/</span>
+        <Stepper value={denominator} onChange={(v) => patch({ denominator: v })} min={2} max={16} step={2} />
+      </div>
+
+      <section className="space-y-2">
+        <SectionLabel className="text-center">{t('metronome.subdivision')}</SectionLabel>
+        <div className="flex flex-wrap justify-center gap-2">
+          {subdivisions.map((s) => (
+            <Chip key={s.label} active={subdivision === s.value} onClick={() => patch({ subdivision: s.value })}>
+              {s.label}
+            </Chip>
+          ))}
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-xl border border-border/40 bg-card/40 p-4">
+        <SectionLabel>{t('common.sounds')}</SectionLabel>
+        {soundRow(t('metronome.downbeat'), accentSound, 'accentSound')}
+        {soundRow(t('metronome.beat'), beatSound, 'beatSound')}
+        {soundRow(t('metronome.sub'), subSound, 'subSound')}
+      </section>
+
       <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label={muted ? 'Ton an' : 'Stumm'}
+          aria-label={muted ? t('common.unmute') : t('common.mute')}
           onClick={() => patch({ muted: !muted })}
           className="rounded-lg p-2 text-muted-foreground transition-colors hover:text-foreground"
         >
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
         </button>
-        <Slider aria-label="Lautstärke" value={volume} onChange={(v) => patch({ volume: v })} />
+        <Slider aria-label={t('common.volume')} value={volume} onChange={(v) => patch({ volume: v })} />
       </div>
 
+      <FloatingDial bpm={bpm} onChange={setBpm} />
       <FloatingPlay isPlaying={isPlaying} onToggle={toggle} />
     </div>
   )

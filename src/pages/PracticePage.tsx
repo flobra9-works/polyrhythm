@@ -11,6 +11,7 @@ import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
 import { playSound, SOUNDS } from '@/lib/audio'
 import { haptic, useFullscreen, useWakeLock } from '@/lib/device'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import { generateBar, supportsCombos } from '@/lib/rhythm'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, MAX_BPM, MIN_BPM, todayISO } from '@/lib/utils'
@@ -18,18 +19,19 @@ import { useCollection } from '@/lib/storage'
 import { useMetronome } from '@/store/metronome'
 import type { PracticeConfig, PracticeSession } from '@/types'
 
-export const NOTE_VALUES = [
-  { label: 'Ganze', noteValue: 1, slotsPerBar: 1 },
-  { label: 'Halbe', noteValue: 2, slotsPerBar: 2 },
-  { label: 'Viertel', noteValue: 4, slotsPerBar: 4 },
-  { label: 'Achtel', noteValue: 8, slotsPerBar: 8 },
-  { label: 'Sechzehntel', noteValue: 16, slotsPerBar: 16 },
+export const NOTE_VALUES: { key: TranslationKey; noteValue: number; slotsPerBar: number }[] = [
+  { key: 'practice.whole', noteValue: 1, slotsPerBar: 1 },
+  { key: 'practice.half', noteValue: 2, slotsPerBar: 2 },
+  { key: 'practice.quarter', noteValue: 4, slotsPerBar: 4 },
+  { key: 'practice.eighth', noteValue: 8, slotsPerBar: 8 },
+  { key: 'practice.sixteenth', noteValue: 16, slotsPerBar: 16 },
 ]
 
 /** Every bar is 4/4, so a bar is always four quarter notes long. */
 const QUARTERS_PER_BAR = 4
 
 export function PracticePage() {
+  const { t } = useT()
   const { bpm, setBpm, practiceConfig, setPracticeConfig, keepAwake } = useMetronome()
   const { complexity, barsPerLine, lines, endless, sound, combos, click, clickAccentSound, clickSound, clickVolume } =
     practiceConfig
@@ -215,8 +217,8 @@ export function PracticePage() {
 
   const position = (
     <>
-      {lines > 1 && `Zeile ${currentLine + 1}/${lines} · `}
-      Takt {(Math.max(currentBar, 0) % barsPerLine) + 1}/{barsPerLine} · {bpm} BPM
+      {lines > 1 && `${t('practice.line')} ${currentLine + 1}/${lines} · `}
+      {t('practice.bar')} {(Math.max(currentBar, 0) % barsPerLine) + 1}/{barsPerLine} · {bpm} BPM
     </>
   )
 
@@ -228,7 +230,7 @@ export function PracticePage() {
           <span className="text-xs uppercase tracking-[0.15em] tabular-nums text-muted-foreground">{position}</span>
           <button
             type="button"
-            aria-label="Vollbild verlassen"
+            aria-label={t('common.exitFullscreen')}
             onClick={closeFocus}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -244,7 +246,7 @@ export function PracticePage() {
         <div className="flex shrink-0 items-center justify-center gap-4">
           <button
             type="button"
-            aria-label="Neue Übung"
+            aria-label={t('practice.newExercise')}
             onClick={regenerate}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-all hover:text-foreground active:scale-95"
           >
@@ -262,7 +264,7 @@ export function PracticePage() {
       <HeaderActions>
         <button
           type="button"
-          aria-label="Vollbild"
+          aria-label={t('common.fullscreen')}
           onClick={openFocus}
           className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
         >
@@ -282,11 +284,11 @@ export function PracticePage() {
       </div>
 
       <section className="space-y-2">
-        <SectionLabel className="text-center">Notenwert</SectionLabel>
+        <SectionLabel className="text-center">{t('practice.noteValue')}</SectionLabel>
         <div className="flex flex-wrap justify-center gap-2">
           {NOTE_VALUES.map((n, i) => (
-            <Chip key={n.label} active={complexity === i} onClick={() => patch({ complexity: i })}>
-              {n.label}
+            <Chip key={n.key} active={complexity === i} onClick={() => patch({ complexity: i })}>
+              {t(n.key)}
             </Chip>
           ))}
         </div>
@@ -316,9 +318,9 @@ export function PracticePage() {
       </div>
 
       <div className="flex items-end justify-center gap-5">
-        <Stepper label="Takte/Zeile" value={barsPerLine} onChange={(v) => patch({ barsPerLine: v })} min={1} max={4} />
+        <Stepper label={t('practice.barsPerLine')} value={barsPerLine} onChange={(v) => patch({ barsPerLine: v })} min={1} max={4} />
         <Stepper
-          label="Zeilen"
+          label={t('practice.lines')}
           value={lines}
           onChange={(v) => patch({ lines: v, endless: v < 2 ? false : endless })}
           min={1}
@@ -338,10 +340,8 @@ export function PracticePage() {
       >
         <InfinityIcon size={18} className={endless ? 'text-primary' : 'text-muted-foreground'} />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-medium">Endloses Lesen</span>
-          <span className="block text-xs text-muted-foreground">
-            Gelesene Zeilen werden im Hintergrund durch neue ersetzt
-          </span>
+          <span className="block text-sm font-medium">{t('practice.endless')}</span>
+          <span className="block text-xs text-muted-foreground">{t('practice.endlessDesc')}</span>
         </span>
         <span
           className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', endless ? 'bg-primary' : 'bg-muted')}
@@ -356,9 +356,9 @@ export function PracticePage() {
       </button>
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-border/40 bg-card/40 p-3">
-        <SectionLabel>Sound</SectionLabel>
+        <SectionLabel>{t('common.sound')}</SectionLabel>
         <Select
-          aria-label="Sound der Noten"
+          aria-label={t('common.sound')}
           value={sound}
           onChange={(v) => {
             patch({ sound: v })
@@ -384,10 +384,8 @@ export function PracticePage() {
         >
           <Timer size={18} className={click ? 'text-primary' : 'text-muted-foreground'} />
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Metronom</span>
-            <span className="block text-xs text-muted-foreground">
-              Zählt Viertel mit, die Eins jedes Takts betont
-            </span>
+            <span className="block text-sm font-medium">{t('practice.click')}</span>
+            <span className="block text-xs text-muted-foreground">{t('practice.clickDesc')}</span>
           </span>
           <span
             className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', click ? 'bg-primary' : 'bg-muted')}
@@ -404,9 +402,9 @@ export function PracticePage() {
         {click && (
           <div className="space-y-3 border-t border-border/40 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">Eins</span>
+              <span className="text-xs text-muted-foreground">{t('metronome.downbeat')}</span>
               <Select
-                aria-label="Sound der Eins"
+                aria-label={t('metronome.downbeat')}
                 value={clickAccentSound}
                 onChange={(v) => {
                   patch({ clickAccentSound: v })
@@ -417,9 +415,9 @@ export function PracticePage() {
               />
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs text-muted-foreground">Viertel</span>
+              <span className="text-xs text-muted-foreground">{t('practice.quarters')}</span>
               <Select
-                aria-label="Sound der Viertel"
+                aria-label={t('practice.quarters')}
                 value={clickSound}
                 onChange={(v) => {
                   patch({ clickSound: v })
@@ -430,9 +428,9 @@ export function PracticePage() {
               />
             </div>
             <div className="flex items-center gap-3">
-              <span className="shrink-0 text-xs text-muted-foreground">Lautstärke</span>
+              <span className="shrink-0 text-xs text-muted-foreground">{t('common.volume')}</span>
               <Slider
-                aria-label="Lautstärke des Metronoms"
+                aria-label={t('common.volume')}
                 value={clickVolume}
                 onChange={(v) => patch({ clickVolume: v })}
               />
@@ -451,13 +449,13 @@ export function PracticePage() {
           className="flex h-11 items-center gap-2 rounded-xl border border-border/40 bg-secondary/50 px-4 text-sm font-medium text-muted-foreground transition-all hover:text-foreground active:scale-95"
         >
           <RefreshCw size={16} />
-          Neue Übung
+          {t('practice.newExercise')}
         </button>
       </div>
 
       {/* Right padding keeps the last line clear of the floating play button. */}
       <p className="pr-20 text-center text-[11px] text-muted-foreground">
-        Übungen ab 30 Sekunden werden gespeichert · ab 5 Minuten zählt der Tag für deine Serie.
+        {t('practice.hint')}
       </p>
 
       <FloatingPlay isPlaying={isPlaying} onToggle={toggle} />
