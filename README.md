@@ -40,7 +40,8 @@ automatisch nach GitHub Pages (`.github/workflows/deploy.yml`).
 | `#/settings` | Einstellungen | Theme, Display, Vibration, Daten |
 
 Presets lassen sich in allen drei Spielmodi unter eigenem Namen speichern und
-wieder laden (Button „Presets" oben rechts); jeder Modus hat seine eigene Liste.
+wieder laden (Lesezeichen-Symbol rechts in der Kopfzeile); jeder Modus hat seine
+eigene Liste.
 
 ## Rhythmuskreis
 
@@ -95,9 +96,15 @@ Start/Stopp ist auf allen drei Spielseiten ein schwebender Button unten rechts �
 er bleibt beim Scrollen immer erreichbar, denn am Notenständer greift man
 danach, ohne hinzusehen.
 
-Die Kopfzeile zeigt auf jeder Seite dasselbe: links das Poly-Zeichen, mittig den
-Namen des Tabs. Es gibt keinen Zurück-Knopf, navigiert wird über die Leiste
-unten.
+Die Kopfzeile ist auf jeder Seite gleich aufgebaut: links Zeichen und Schriftzug,
+mittig der Name des Tabs, rechts die Aktionen der Seite (Presets, im Practice-Tab
+zusätzlich Vollbild). Die Seiten tragen keine eigene Überschrift mehr — das
+spart oben rund 60 Pixel, die auf dem Handy der Darstellung zugutekommen. Einen
+Zurück-Knopf gibt es nicht, navigiert wird über die Leiste unten.
+
+Ihre Steuerelemente reichen die Seiten per Portal in die Kopfzeile
+(`HeaderActions`), damit das Layout nichts über den Zustand der einzelnen Seiten
+wissen muss.
 
 ## Serie
 

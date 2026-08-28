@@ -1,9 +1,10 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, BarChart3, Circle, Gauge, Music, Settings } from 'lucide-react'
+import { HEADER_ACTIONS_ID } from './HeaderActions'
 import { cn } from '@/lib/utils'
 
 const TITLES: Record<string, string> = {
-  '/': 'Polyrhythm',
+  '/': 'Circle',
   '/metronome': 'Metronome',
   '/practice': 'Practice',
   '/statistics': 'Statistik',
@@ -23,16 +24,20 @@ function Header() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/40 bg-card/80 backdrop-blur-lg safe-top">
-      <div className="relative mx-auto flex h-14 max-w-lg items-center justify-between px-4">
+      <div className="relative mx-auto flex h-14 max-w-lg items-center justify-between gap-2 px-4">
         {/* The mark stays put on every tab — it is the app's anchor, not a nav control. */}
-        <div className="flex w-24 items-center gap-1.5 text-primary">
-          <Activity size={20} className="glow-text" />
-          <span className="font-display text-sm font-bold tracking-tight">Poly</span>
+        <div className="flex shrink-0 items-center gap-1.5 text-primary">
+          <Activity size={18} className="glow-text" />
+          <span className="font-display text-[13px] font-bold tracking-tight">Polyrhythm</span>
         </div>
-        <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-base font-semibold tracking-tight">
-          {TITLES[pathname] ?? 'Polyrhythm'}
+
+        {/* Truly centred, and it truncates rather than colliding with the sides. */}
+        <h1 className="pointer-events-none absolute left-1/2 max-w-[32%] -translate-x-1/2 truncate font-display text-base font-semibold tracking-tight">
+          {TITLES[pathname] ?? ''}
         </h1>
-        <div className="w-24" />
+
+        {/* Pages hand their own controls in here through HeaderActions. */}
+        <div id={HEADER_ACTIONS_ID} className="flex shrink-0 items-center gap-1.5" />
       </div>
     </header>
   )

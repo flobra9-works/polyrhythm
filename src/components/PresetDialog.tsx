@@ -26,13 +26,15 @@ export function PresetDialog<T>({ mode, currentData, onLoad }: Props<T>) {
 
   return (
     <>
+      {/* Icon only: it lives in the header, where every pixel is contested. */}
       <button
         type="button"
+        aria-label="Presets"
+        title="Presets"
         onClick={() => setOpen(true)}
-        className="flex h-9 items-center gap-1.5 rounded-lg border border-border/40 bg-secondary/50 px-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
       >
-        <Bookmark size={14} />
-        Presets
+        <Bookmark size={15} />
       </button>
 
       <Dialog open={open} onClose={() => setOpen(false)} title="Presets verwalten">

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
 import { FloatingPlay } from '@/components/FloatingPlay'
+import { HeaderActions } from '@/components/HeaderActions'
 import { PresetDialog } from '@/components/PresetDialog'
 import { RhythmCircle, RING_COLORS, type Playhead } from '@/components/RhythmCircle'
 import { TapTempo } from '@/components/TapTempo'
@@ -158,15 +159,9 @@ export function CirclePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">
-            <span className="text-primary">Poly</span>rhythm
-          </h1>
-          <p className="mt-1 text-xs text-muted-foreground">Rhythm Circle Metronom</p>
-        </div>
+      <HeaderActions>
         <PresetDialog<CirclePreset> mode="circle" currentData={{ bpm, instruments }} onLoad={loadPreset} />
-      </div>
+      </HeaderActions>
 
       <div className="rounded-2xl border border-border/40 bg-card/40 p-3 backdrop-blur-sm">
         <p className="mb-1 text-center text-xs text-muted-foreground">

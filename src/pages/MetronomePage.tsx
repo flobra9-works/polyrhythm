@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
 import { BpmQuick } from '@/components/BpmQuick'
 import { FloatingPlay } from '@/components/FloatingPlay'
+import { HeaderActions } from '@/components/HeaderActions'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
@@ -116,17 +117,13 @@ export function MetronomePage() {
 
   return (
     <div className="space-y-7">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Metronome</h1>
-          <p className="mt-1 text-xs text-muted-foreground">Klassischer Metronom</p>
-        </div>
+      <HeaderActions>
         <PresetDialog<MetronomeConfig>
           mode="metronome"
           currentData={metronomeConfig}
           onLoad={(d) => d && setMetronomeConfig((c) => ({ ...c, ...d }))}
         />
-      </div>
+      </HeaderActions>
 
       <div className="relative flex h-52 items-center justify-center">
         <svg viewBox="0 0 240 220" className="w-full max-w-[300px]">

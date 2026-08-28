@@ -3,6 +3,7 @@ import { Infinity as InfinityIcon, Maximize2, Minimize2, RefreshCw } from 'lucid
 import { BpmQuick } from '@/components/BpmQuick'
 import { ComboPicker } from '@/components/ComboPicker'
 import { FloatingPlay } from '@/components/FloatingPlay'
+import { HeaderActions } from '@/components/HeaderActions'
 import { NotationStaff } from '@/components/NotationStaff'
 import { PlayButton } from '@/components/PlayButton'
 import { PresetDialog } from '@/components/PresetDialog'
@@ -232,27 +233,21 @@ export function PracticePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Practice</h1>
-          <p className="mt-1 text-xs text-muted-foreground">Notenlesen üben</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Vollbild"
-            onClick={openFocus}
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <Maximize2 size={15} />
-          </button>
-          <PresetDialog<PracticeConfig>
-            mode="practice"
-            currentData={practiceConfig}
-            onLoad={(d) => d && setPracticeConfig((c) => ({ ...c, ...d }))}
-          />
-        </div>
-      </div>
+      <HeaderActions>
+        <button
+          type="button"
+          aria-label="Vollbild"
+          onClick={openFocus}
+          className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Maximize2 size={15} />
+        </button>
+        <PresetDialog<PracticeConfig>
+          mode="practice"
+          currentData={practiceConfig}
+          onLoad={(d) => d && setPracticeConfig((c) => ({ ...c, ...d }))}
+        />
+      </HeaderActions>
 
       {staff}
 
