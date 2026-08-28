@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>
@@ -54,6 +54,55 @@ export function useWakeLock(active: boolean): void {
       release()
     }
   }, [active])
+}
+
+interface OrientationLock extends ScreenOrientation {
+  lock?: (orientation: 'landscape' | 'portrait') => Promise<void>
+}
+
+/**
+ * Real fullscreen plus, where the platform allows it, a landscape lock — a
+ * staff of music wants every pixel of width it can get.
+ *
+ * Both are best-effort: iOS Safari has no Fullscreen API on the page element
+ * and no orientation lock at all, so the caller must keep working without them.
+ */
+export function useFullscreen() {
+  const [active, setActive] = useState(false)
+
+  useEffect(() => {
+    const sync = () => setActive(document.fullscreenElement !== null)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  const enter = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) await document.documentElement.requestFullscreen()
+    } catch {
+      /* not supported — the caller still shows its own focus layout */
+    }
+    try {
+      await (screen.orientation as OrientationLock)?.lock?.('landscape')
+    } catch {
+      /* refused on desktop and iOS */
+    }
+  }, [])
+
+  const exit = useCallback(async () => {
+    try {
+      screen.orientation?.unlock?.()
+    } catch {
+      /* ignore */
+    }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  return { active, enter, exit }
 }
 
 let hapticsEnabled = true

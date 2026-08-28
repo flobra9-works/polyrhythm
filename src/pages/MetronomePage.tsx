@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Volume2, VolumeX } from 'lucide-react'
-import { PlayButton } from '@/components/PlayButton'
+import { BpmQuick } from '@/components/BpmQuick'
+import { FloatingPlay } from '@/components/FloatingPlay'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
@@ -38,7 +39,8 @@ export function MetronomePage() {
   const [isPlaying, setIsPlaying] = useState(false)
   const [beat, setBeat] = useState(-1)
   const [sub, setSub] = useState(-1)
-  const [step, setStep] = useState(0)
+  /** Which side the pendulum is travelling towards: -1 left, +1 right. */
+  const [swing, setSwing] = useState(-1)
 
   useWakeLock(isPlaying && keepAwake)
 
@@ -69,8 +71,14 @@ export function MetronomePage() {
     const inner = s % sd
     setBeat(b)
     setSub(inner)
-    setStep(s)
-    if (inner === 0) haptic(b === 0 ? 18 : 8)
+    if (inner === 0) {
+      haptic(b === 0 ? 18 : 8)
+      // A real metronome ticks at the ends of the swing, not as it passes the
+      // middle: one beat left, next beat right. The beat that just sounded is
+      // the arrival, so we immediately aim at the opposite side.
+      const arrivedAt = Math.floor(s / sd)
+      setSwing(arrivedAt % 2 === 0 ? 1 : -1)
+    }
   }, [])
 
   useMetronomeEngine({ isPlaying, stepDuration, onSchedule, onStep })
@@ -80,14 +88,15 @@ export function MetronomePage() {
       if (p) {
         setBeat(-1)
         setSub(-1)
-        setStep(0)
       }
+      // Start parked on the left so the very first beat lands there.
+      setSwing(-1)
       return !p
     })
 
-  const totalSteps = numerator * subdivision
-  const angle = isPlaying && beat >= 0 ? Math.sin(((step % totalSteps) / totalSteps) * Math.PI * 2) * SWING_DEG : 0
-  const swingMs = (60 / bpm) * beatFactor() * 1000 * 0.4
+  const angle = isPlaying ? swing * SWING_DEG : 0
+  // One full sweep per beat, so it arrives exactly as the next beat sounds.
+  const swingMs = (60 / bpm) * beatFactor() * 1000
 
   const soundRow = (label: string, value: MetronomeConfig['accentSound'], key: keyof MetronomeConfig) => (
     <div className="flex items-center justify-between gap-3">
@@ -236,16 +245,19 @@ export function MetronomePage() {
         {soundRow('Unterteilung', subSound, 'subSound')}
       </section>
 
-      <div className="flex items-center justify-center gap-5">
-        <Stepper
-          value={bpm}
-          onChange={(v) => setBpm(clamp(v, MIN_BPM, MAX_BPM))}
-          min={MIN_BPM}
-          max={MAX_BPM}
-          suffix="BPM"
-          size="lg"
-        />
-        <TapTempo onTempo={setBpm} />
+      <div className="space-y-3">
+        <div className="flex items-center justify-center gap-5">
+          <Stepper
+            value={bpm}
+            onChange={(v) => setBpm(clamp(v, MIN_BPM, MAX_BPM))}
+            min={MIN_BPM}
+            max={MAX_BPM}
+            suffix="BPM"
+            size="lg"
+          />
+          <TapTempo onTempo={setBpm} />
+        </div>
+        <BpmQuick bpm={bpm} onChange={setBpm} />
       </div>
 
       <div className="flex items-center gap-3">
@@ -260,9 +272,7 @@ export function MetronomePage() {
         <Slider aria-label="Lautstärke" value={volume} onChange={(v) => patch({ volume: v })} />
       </div>
 
-      <div className="flex justify-center pt-2">
-        <PlayButton isPlaying={isPlaying} onToggle={toggle} />
-      </div>
+      <FloatingPlay isPlaying={isPlaying} onToggle={toggle} />
     </div>
   )
 }

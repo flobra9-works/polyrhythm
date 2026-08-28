@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
-import { PlayButton } from '@/components/PlayButton'
+import { FloatingPlay } from '@/components/FloatingPlay'
 import { PresetDialog } from '@/components/PresetDialog'
 import { RhythmCircle, RING_COLORS, type Playhead } from '@/components/RhythmCircle'
 import { TapTempo } from '@/components/TapTempo'
@@ -181,12 +181,9 @@ export function CirclePage() {
         />
       </div>
 
-      <div className="flex items-end justify-center gap-6">
-        <div className="flex flex-col items-center gap-3">
-          <PlayButton isPlaying={isPlaying} onToggle={toggle} />
-          <TapTempo onTempo={setBpm} />
-        </div>
+      <div className="flex flex-col items-center gap-3">
         <BpmDial bpm={bpm} onChange={setBpm} />
+        <TapTempo onTempo={setBpm} />
       </div>
 
       <section className="space-y-2">
@@ -266,6 +263,8 @@ export function CirclePage() {
           </button>
         </div>
       </section>
+
+      <FloatingPlay isPlaying={isPlaying} onToggle={toggle} />
     </div>
   )
 }

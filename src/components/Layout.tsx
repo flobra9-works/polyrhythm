@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Activity, BarChart3, ChevronLeft, Circle, Gauge, Music, Settings } from 'lucide-react'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Activity, BarChart3, Circle, Gauge, Music, Settings } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const TITLES: Record<string, string> = {
@@ -20,29 +20,14 @@ const TABS = [
 
 function Header() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
-  const isHome = pathname === '/'
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-border/40 bg-card/80 backdrop-blur-lg safe-top">
       <div className="relative mx-auto flex h-14 max-w-lg items-center justify-between px-4">
-        <div className="flex w-24 items-center gap-2">
-          {isHome ? (
-            <div className="flex items-center gap-1.5 text-primary">
-              <Activity size={20} className="glow-text" />
-              <span className="font-display text-sm font-bold tracking-tight">Poly</span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              aria-label="Zurück"
-              onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-              className="-ml-1 flex items-center gap-0.5 py-1 text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ChevronLeft size={22} />
-              <span className="text-sm font-medium">Zurück</span>
-            </button>
-          )}
+        {/* The mark stays put on every tab — it is the app's anchor, not a nav control. */}
+        <div className="flex w-24 items-center gap-1.5 text-primary">
+          <Activity size={20} className="glow-text" />
+          <span className="font-display text-sm font-bold tracking-tight">Poly</span>
         </div>
         <h1 className="absolute left-1/2 -translate-x-1/2 font-display text-base font-semibold tracking-tight">
           {TITLES[pathname] ?? 'Polyrhythm'}
@@ -82,7 +67,8 @@ export function Layout() {
   return (
     <div className="min-h-full">
       <Header />
-      <main className="mx-auto min-h-full max-w-lg px-4 pb-28 pt-20">
+      {/* Bottom padding clears both the tab bar and the floating play button. */}
+      <main className="mx-auto min-h-full max-w-lg px-4 pb-44 pt-20">
         <Outlet />
       </main>
       <BottomNav />

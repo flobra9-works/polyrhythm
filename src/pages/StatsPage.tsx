@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
-import { Clock, Repeat, TrendingUp } from 'lucide-react'
+import { Clock, Flame, Repeat, TrendingUp } from 'lucide-react'
 import { useCollection } from '@/lib/storage'
+import { computeStreak, minutesToday, STREAK_MINUTES } from '@/lib/streak'
+import { cn } from '@/lib/utils'
 import type { PracticeSession } from '@/types'
 
 interface DayTotal {
@@ -84,11 +86,49 @@ export function StatsPage() {
   const totalMinutes = days.reduce((sum, d) => sum + d.minutes, 0)
   const totalLoops = days.reduce((sum, d) => sum + d.loops, 0)
 
+  const streak = computeStreak(days)
+  const today = minutesToday(days)
+  const todayDone = today >= STREAK_MINUTES
+  const remaining = Math.max(0, STREAK_MINUTES - today)
+
   return (
     <div className="space-y-6">
       <div className="text-center">
         <h1 className="font-display text-2xl font-bold tracking-tight">Statistik</h1>
         <p className="mt-1 text-xs text-muted-foreground">Deine Übungsfortschritte</p>
+      </div>
+
+      <div
+        className={cn(
+          'rounded-2xl border p-5 text-center transition-colors',
+          streak > 0 ? 'border-primary/40 bg-primary/10' : 'border-border/40 bg-card/40',
+        )}
+      >
+        <Flame
+          size={26}
+          className={cn('mx-auto mb-1', streak > 0 ? 'text-primary glow-text' : 'text-muted-foreground')}
+        />
+        <div className="font-display text-4xl font-bold tabular-nums">{streak}</div>
+        <div className="text-xs font-medium text-muted-foreground">
+          {streak === 1 ? 'Tag in Folge' : 'Tage in Folge'}
+        </div>
+
+        <div className="mt-3 border-t border-border/40 pt-3">
+          {todayDone ? (
+            <p className="text-xs text-primary">Heute geschafft — {today} Min geübt.</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Noch <span className="font-semibold text-foreground tabular-nums">{remaining} Min</span> heute, dann
+              zählt der Tag.
+            </p>
+          )}
+          <div className="mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${Math.min(100, (today / STREAK_MINUTES) * 100)}%` }}
+            />
+          </div>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-3">

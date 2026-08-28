@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Infinity as InfinityIcon, RefreshCw } from 'lucide-react'
+import { Infinity as InfinityIcon, Maximize2, Minimize2, RefreshCw } from 'lucide-react'
+import { BpmQuick } from '@/components/BpmQuick'
 import { ComboPicker } from '@/components/ComboPicker'
+import { FloatingPlay } from '@/components/FloatingPlay'
 import { NotationStaff } from '@/components/NotationStaff'
 import { PlayButton } from '@/components/PlayButton'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Stepper } from '@/components/ui'
 import { playSound, SOUNDS } from '@/lib/audio'
-import { haptic, useWakeLock } from '@/lib/device'
+import { haptic, useFullscreen, useWakeLock } from '@/lib/device'
 import { generateBar, supportsCombos } from '@/lib/rhythm'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, MAX_BPM, MIN_BPM, todayISO } from '@/lib/utils'
@@ -34,6 +36,8 @@ export function PracticePage() {
   const [bars, setBars] = useState<boolean[][]>([])
   const [currentBar, setCurrentBar] = useState(-1)
   const [currentSlot, setCurrentSlot] = useState(-1)
+  const [focus, setFocus] = useState(false)
+  const { active: isFullscreen, enter, exit } = useFullscreen()
   const { add: addSession } = useCollection<PracticeSession>('sessions')
 
   useWakeLock(isPlaying && keepAwake)
@@ -71,6 +75,12 @@ export function PracticePage() {
   useEffect(() => {
     regenerate()
   }, [regenerate])
+
+  // Leaving fullscreen by gesture or Escape must also leave the focus layout.
+  useEffect(() => {
+    if (focus && !isFullscreen) setFocus(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFullscreen])
 
   const stepDuration = useCallback(() => 60 / bpmRef.current / (slotsRef.current / QUARTERS_PER_BAR), [])
 
@@ -153,7 +163,72 @@ export function PracticePage() {
     else patch({ endless: !endless })
   }
 
+  const openFocus = () => {
+    setFocus(true)
+    void enter()
+  }
+
+  const closeFocus = () => {
+    setFocus(false)
+    void exit()
+  }
+
   const currentLine = currentBar >= 0 ? Math.floor(currentBar / barsPerLine) : 0
+
+  const staff = (
+    <NotationStaff
+      bars={bars}
+      barsPerLine={barsPerLine}
+      noteValue={noteValue}
+      currentBar={currentBar}
+      currentSlot={currentSlot}
+      isPlaying={isPlaying}
+    />
+  )
+
+  const position = (
+    <>
+      {lines > 1 && `Zeile ${currentLine + 1}/${lines} · `}
+      Takt {(Math.max(currentBar, 0) % barsPerLine) + 1}/{barsPerLine} · {bpm} BPM
+    </>
+  )
+
+  // Focus mode: nothing but the music and the few controls you touch mid-piece.
+  if (focus) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col gap-3 bg-background p-3 safe-top safe-bottom">
+        <div className="flex shrink-0 items-center justify-between">
+          <span className="text-xs uppercase tracking-[0.15em] tabular-nums text-muted-foreground">{position}</span>
+          <button
+            type="button"
+            aria-label="Vollbild verlassen"
+            onClick={closeFocus}
+            className="flex h-10 w-10 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Minimize2 size={18} />
+          </button>
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-center overflow-y-auto">
+          {/* Capped so the notes stay a sane size on a wide screen. */}
+          <div className="mx-auto w-full max-w-5xl">{staff}</div>
+        </div>
+
+        <div className="flex shrink-0 items-center justify-center gap-4">
+          <button
+            type="button"
+            aria-label="Neue Übung"
+            onClick={regenerate}
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-all hover:text-foreground active:scale-95"
+          >
+            <RefreshCw size={18} />
+          </button>
+          <BpmQuick bpm={bpm} onChange={setBpm} />
+          <PlayButton isPlaying={isPlaying} onToggle={toggle} />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -162,25 +237,27 @@ export function PracticePage() {
           <h1 className="font-display text-2xl font-bold tracking-tight">Practice</h1>
           <p className="mt-1 text-xs text-muted-foreground">Notenlesen üben</p>
         </div>
-        <PresetDialog<PracticeConfig>
-          mode="practice"
-          currentData={practiceConfig}
-          onLoad={(d) => d && setPracticeConfig((c) => ({ ...c, ...d }))}
-        />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Vollbild"
+            onClick={openFocus}
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border/40 bg-secondary/50 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Maximize2 size={15} />
+          </button>
+          <PresetDialog<PracticeConfig>
+            mode="practice"
+            currentData={practiceConfig}
+            onLoad={(d) => d && setPracticeConfig((c) => ({ ...c, ...d }))}
+          />
+        </div>
       </div>
 
-      <NotationStaff
-        bars={bars}
-        barsPerLine={barsPerLine}
-        noteValue={noteValue}
-        currentBar={currentBar}
-        currentSlot={currentSlot}
-        isPlaying={isPlaying}
-      />
+      {staff}
 
       <div className="text-center text-xs uppercase tracking-[0.15em] tabular-nums text-muted-foreground">
-        {lines > 1 && `Zeile ${currentLine + 1}/${lines} · `}
-        Takt {(Math.max(currentBar, 0) % barsPerLine) + 1}/{barsPerLine} · {bpm} BPM
+        {position}
       </div>
 
       <section className="space-y-2">
@@ -201,6 +278,21 @@ export function PracticePage() {
           onChange={(next) => patch({ combos: { ...combos, [String(noteValue)]: next } })}
         />
       )}
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-center gap-5">
+          <Stepper
+            value={bpm}
+            onChange={(v) => setBpm(clamp(v, MIN_BPM, MAX_BPM))}
+            min={MIN_BPM}
+            max={MAX_BPM}
+            suffix="BPM"
+            size="lg"
+          />
+          <TapTempo onTempo={setBpm} />
+        </div>
+        <BpmQuick bpm={bpm} onChange={setBpm} />
+      </div>
 
       <div className="flex items-end justify-center gap-5">
         <Stepper label="Takte/Zeile" value={barsPerLine} onChange={(v) => patch({ barsPerLine: v })} min={1} max={4} />
@@ -256,33 +348,23 @@ export function PracticePage() {
         />
       </div>
 
-      <div className="flex items-center justify-center gap-5">
-        <Stepper
-          value={bpm}
-          onChange={(v) => setBpm(clamp(v, MIN_BPM, MAX_BPM))}
-          min={MIN_BPM}
-          max={MAX_BPM}
-          suffix="BPM"
-          size="lg"
-        />
-        <TapTempo onTempo={setBpm} />
-      </div>
-
-      <div className="flex items-center justify-center gap-4">
+      <div className="flex items-center justify-center">
         <button
           type="button"
-          aria-label="Neue Übung"
           onClick={regenerate}
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-all hover:text-foreground active:scale-95"
+          className="flex h-11 items-center gap-2 rounded-xl border border-border/40 bg-secondary/50 px-4 text-sm font-medium text-muted-foreground transition-all hover:text-foreground active:scale-95"
         >
-          <RefreshCw size={18} />
+          <RefreshCw size={16} />
+          Neue Übung
         </button>
-        <PlayButton isPlaying={isPlaying} onToggle={toggle} />
       </div>
 
-      <p className="text-center text-[11px] text-muted-foreground">
-        Übungen ab 30 Sekunden werden in der Statistik gespeichert.
+      {/* Right padding keeps the last line clear of the floating play button. */}
+      <p className="pr-20 text-center text-[11px] text-muted-foreground">
+        Übungen ab 30 Sekunden werden gespeichert · ab 5 Minuten zählt der Tag für deine Serie.
       </p>
+
+      <FloatingPlay isPlaying={isPlaying} onToggle={toggle} />
     </div>
   )
 }

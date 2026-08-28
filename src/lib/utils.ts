@@ -17,10 +17,14 @@ export function clamp(value: number, min: number, max: number): number {
 export const MIN_BPM = 30
 export const MAX_BPM = 300
 
-export function todayISO(): string {
-  const d = new Date()
+/** `YYYY-MM-DD` in local time — never UTC, or a late evening lands on tomorrow. */
+export function isoDate(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+export function todayISO(): string {
+  return isoDate(new Date())
 }
 
 /** Point on a circle. Angles are in degrees, 0° pointing right. */

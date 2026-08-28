@@ -389,7 +389,15 @@ export function NotationStaff({ bars, barsPerLine, noteValue, currentBar, curren
 }
 
 /** A single beat of rhythm, drawn small — used by the combination picker. */
-export function RhythmCell({ combo, noteValue }: { combo: string; noteValue: number }) {
+export function RhythmCell({
+  combo,
+  noteValue,
+  className = 'h-10 w-auto',
+}: {
+  combo: string
+  noteValue: number
+  className?: string
+}) {
   const slots = comboToSlots(combo)
   const spacing = 15
   const width = slots.length * spacing + 10
@@ -399,7 +407,7 @@ export function RhythmCell({ combo, noteValue }: { combo: string; noteValue: num
   const slotX = (i: number) => 5 + spacing * i + spacing / 2
 
   return (
-    <svg viewBox={`0 ${STEM_TOP - 4} ${width} ${MIDDLE + 14 - STEM_TOP + 4}`} className="h-10 w-auto">
+    <svg viewBox={`0 ${STEM_TOP - 4} ${width} ${MIDDLE + 14 - STEM_TOP + 4}`} className={className}>
       <line
         x1="2"
         y1={MIDDLE + 9}

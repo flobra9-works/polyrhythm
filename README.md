@@ -84,6 +84,27 @@ Noten. Ein Wechsel spielt den Sound sofort zur Probe an.
   diese Zeile im Hintergrund durch neues Material ersetzt. Es kommt also
   ununterbrochen Neues nach, ohne dass sich je die Zeile ändert, die du gerade
   liest. Braucht mindestens zwei Zeilen.
+- **Vollbild** — blendet alles außer Noten, Tempo und Start/Stopp aus und
+  fordert, wo die Plattform es zulässt, echtes Vollbild samt Querformat an.
+  Beides ist optional: iOS Safari kennt weder das eine noch das andere, dort
+  bleibt der Ablenkungsfrei-Modus trotzdem nutzbar.
+
+## Bedienung
+
+Start/Stopp ist auf allen drei Spielseiten ein schwebender Button unten rechts —
+er bleibt beim Scrollen immer erreichbar, denn am Notenständer greift man
+danach, ohne hinzusehen.
+
+Die Kopfzeile zeigt auf jeder Seite dasselbe: links das Poly-Zeichen, mittig den
+Namen des Tabs. Es gibt keinen Zurück-Knopf, navigiert wird über die Leiste
+unten.
+
+## Serie
+
+Ein Tag zählt ab **5 Minuten** Übung im Practice-Tab. Die Statistik zeigt, wie
+viele solcher Tage ohne Unterbrechung aufeinanderfolgen. Ein noch nicht geübter
+heutiger Tag bricht die Serie nicht — erst ein ganz ausgelassener Tag tut das.
+Darunter steht, wie viele Minuten heute noch fehlen.
 
 ## Unterschiede zum Original
 
@@ -118,6 +139,11 @@ Folge von zwei oder mehr Noten einen Balken (bei Sechzehnteln doppelt), eine
 allein stehende Note behält ihr Fähnchen. Die Taktbreite wächst mit der
 Notendichte; wird eine Übung zu breit für die Karte, scrollt das System
 horizontal und zieht beim Abspielen automatisch zum aktuellen Takt mit.
+
+**Pendel.** Im Original schlug das Pendel eine volle Sinuswelle pro Takt, die
+Zählzeiten fielen dadurch abwechselnd auf die Mitte und die Umkehrpunkte. Jetzt
+braucht es genau eine Zählzeit von links nach rechts — jeder Ton fällt auf einen
+Umkehrpunkt, wie bei einem mechanischen Metronom.
 
 **Statistik.** Das Original zeigte eine „Genauigkeit", die keine Messung war,
 sondern die Formel `40 + Durchläufe × 20`. Stattdessen werden hier die
