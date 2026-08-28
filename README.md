@@ -3,6 +3,12 @@
 Visuelles Polyrhythmus-Metronom — Nachbau der Base44-App *RhythmCircle* als
 eigenständige, lokal laufende Web-App (Grundlage für die spätere Android-App).
 
+**Live: <https://flobra9-works.github.io/polyrhythm/>**
+
+Auf dem Handy im Browser öffnen und über das Menü „Zum Startbildschirm
+hinzufügen" installieren — die App startet dann im Vollbild mit eigenem Icon.
+Jedes Gerät hat seine eigenen Daten, es gibt keine Synchronisation.
+
 Die rekonstruierte Funktions-Spezifikation des Originals steht in [SPEC.md](SPEC.md).
 
 ## Entwicklung
@@ -12,7 +18,8 @@ npm install
 npm run dev
 ```
 
-Läuft auf <http://localhost:5699>.
+Läuft auf <http://localhost:5699>. Jeder Push auf `main` baut und veröffentlicht
+automatisch nach GitHub Pages (`.github/workflows/deploy.yml`).
 
 | Befehl | Zweck |
 |---|---|
