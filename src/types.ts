@@ -35,6 +35,13 @@ export interface PracticeConfig {
   /** Replace each line with fresh material once the playhead has left it. */
   endless: boolean
   sound: SoundType
+  /** Count quarter notes alongside the exercise. */
+  click: boolean
+  /** Sound on the first quarter of a bar. */
+  clickAccentSound: SoundType
+  /** Sound on the remaining quarters. */
+  clickSound: SoundType
+  clickVolume: number
   /** Selected one-beat rhythm cells, keyed by note value ("8" | "16"). */
   combos: Record<string, string[]>
 }

@@ -85,6 +85,12 @@ Noten. Ein Wechsel spielt den Sound sofort zur Probe an.
   diese Zeile im Hintergrund durch neues Material ersetzt. Es kommt also
   ununterbrochen Neues nach, ohne dass sich je die Zeile ändert, die du gerade
   liest. Braucht mindestens zwei Zeilen.
+- **Metronom** — zählt zusätzlich Viertel mit und betont die Eins jedes Takts,
+  mit eigenen Klängen und eigener Lautstärke. Der Klick läuft auf dem
+  Viertel-Raster, nicht auf dem der Übung: bei ganzen und halben Noten liegen
+  mehrere Klicks innerhalb eines Schritts, bei Achteln und Sechzehnteln teilen
+  sich mehrere Schritte eine Viertel. Beide Fälle sind nachgemessen — Klicks
+  exakt im Viertelabstand, Akzent exakt auf jedem Taktanfang.
 - **Vollbild** — blendet alles außer Noten, Tempo und Start/Stopp aus und
   fordert, wo die Plattform es zulässt, echtes Vollbild samt Querformat an.
   Beides ist optional: iOS Safari kennt weder das eine noch das andere, dort

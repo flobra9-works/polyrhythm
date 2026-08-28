@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Infinity as InfinityIcon, Maximize2, Minimize2, RefreshCw } from 'lucide-react'
+import { Infinity as InfinityIcon, Maximize2, Minimize2, RefreshCw, Timer } from 'lucide-react'
 import { BpmQuick } from '@/components/BpmQuick'
 import { ComboPicker } from '@/components/ComboPicker'
 import { FloatingPlay } from '@/components/FloatingPlay'
@@ -8,7 +8,7 @@ import { NotationStaff } from '@/components/NotationStaff'
 import { PlayButton } from '@/components/PlayButton'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
-import { Chip, SectionLabel, Select, Stepper } from '@/components/ui'
+import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
 import { playSound, SOUNDS } from '@/lib/audio'
 import { haptic, useFullscreen, useWakeLock } from '@/lib/device'
 import { generateBar, supportsCombos } from '@/lib/rhythm'
@@ -31,7 +31,8 @@ const QUARTERS_PER_BAR = 4
 
 export function PracticePage() {
   const { bpm, setBpm, practiceConfig, setPracticeConfig, keepAwake } = useMetronome()
-  const { complexity, barsPerLine, lines, endless, sound, combos } = practiceConfig
+  const { complexity, barsPerLine, lines, endless, sound, combos, click, clickAccentSound, clickSound, clickVolume } =
+    practiceConfig
 
   const [isPlaying, setIsPlaying] = useState(false)
   const [bars, setBars] = useState<boolean[][]>([])
@@ -57,6 +58,8 @@ export function PracticePage() {
   slotsRef.current = slotsPerBar
   const soundRef = useRef(sound)
   soundRef.current = sound
+  const clickRef = useRef(practiceConfig)
+  clickRef.current = practiceConfig
   const layoutRef = useRef({ barsPerLine, lines, endless, noteValue, combos: activeCombos })
   layoutRef.current = { barsPerLine, lines, endless, noteValue, combos: activeCombos }
 
@@ -92,6 +95,29 @@ export function PracticePage() {
     const bar = Math.floor(step / slots) % list.length
     const slot = step % slots
     if (list[bar]?.[slot]) playSound(soundRef.current, 0.7, time)
+
+    const c = clickRef.current
+    if (!c.click) return
+
+    /**
+     * The click counts quarter notes, which is not the same grid the exercise
+     * runs on. With whole or half notes one step spans several quarters, so
+     * those extra clicks are placed inside the step; with eighths or smaller
+     * several steps share one quarter, so most steps carry no click at all.
+     */
+    const quartersPerStep = QUARTERS_PER_BAR / slots
+    const quarterSeconds = 60 / bpmRef.current
+    const tick = (quarter: number, at: number) =>
+      playSound(quarter % QUARTERS_PER_BAR === 0 ? c.clickAccentSound : c.clickSound, c.clickVolume, at)
+
+    if (quartersPerStep >= 1) {
+      for (let i = 0; i < quartersPerStep; i++) {
+        tick(step * quartersPerStep + i, time + i * quarterSeconds)
+      }
+    } else {
+      const stepsPerQuarter = 1 / quartersPerStep
+      if (step % stepsPerQuarter === 0) tick(step / stepsPerQuarter, time)
+    }
   }, [])
 
   const onStep = useCallback((step: number) => {
@@ -342,6 +368,81 @@ export function PracticePage() {
           className="flex-1"
         />
       </div>
+
+      <section
+        className={cn(
+          'rounded-xl border transition-all',
+          click ? 'border-primary/50 bg-primary/5' : 'border-border/40 bg-card/40',
+        )}
+      >
+        <button
+          type="button"
+          role="switch"
+          aria-checked={click}
+          onClick={() => patch({ click: !click })}
+          className="flex w-full items-center gap-3 p-4 text-left"
+        >
+          <Timer size={18} className={click ? 'text-primary' : 'text-muted-foreground'} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-medium">Metronom</span>
+            <span className="block text-xs text-muted-foreground">
+              Zählt Viertel mit, die Eins jedes Takts betont
+            </span>
+          </span>
+          <span
+            className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', click ? 'bg-primary' : 'bg-muted')}
+          >
+            <span
+              className={cn(
+                'absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform',
+                click ? 'translate-x-[1.375rem]' : 'translate-x-0.5',
+              )}
+            />
+          </span>
+        </button>
+
+        {click && (
+          <div className="space-y-3 border-t border-border/40 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-muted-foreground">Eins</span>
+              <Select
+                aria-label="Sound der Eins"
+                value={clickAccentSound}
+                onChange={(v) => {
+                  patch({ clickAccentSound: v })
+                  playSound(v, clickVolume)
+                }}
+                options={SOUNDS}
+                className="w-40"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-muted-foreground">Viertel</span>
+              <Select
+                aria-label="Sound der Viertel"
+                value={clickSound}
+                onChange={(v) => {
+                  patch({ clickSound: v })
+                  playSound(v, clickVolume)
+                }}
+                options={SOUNDS}
+                className="w-40"
+              />
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="shrink-0 text-xs text-muted-foreground">Lautstärke</span>
+              <Slider
+                aria-label="Lautstärke des Metronoms"
+                value={clickVolume}
+                onChange={(v) => patch({ clickVolume: v })}
+              />
+              <span className="w-9 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground">
+                {Math.round(clickVolume * 100)}%
+              </span>
+            </div>
+          </div>
+        )}
+      </section>
 
       <div className="flex items-center justify-center">
         <button

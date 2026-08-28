@@ -26,6 +26,10 @@ export const DEFAULT_PRACTICE: PracticeConfig = {
   lines: 1,
   endless: false,
   sound: 'snare',
+  click: false,
+  clickAccentSound: 'cowbell',
+  clickSound: 'click',
+  clickVolume: 0.5,
   combos: { '8': defaultCombos(8), '16': defaultCombos(16) },
 }
 
