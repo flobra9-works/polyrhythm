@@ -1,0 +1,12 @@
+node_modules
+dist
+*.local
+.DS_Store
+tsconfig.tsbuildinfo
+
+# Local workspace tooling and session data — not part of the app.
+.claude
+.remember
+
+# Reverse-engineering notes on the original Base44 app; stays off the public repo.
+SPEC.md

@@ -1,0 +1,156 @@
+# Polyrhythm
+
+Visuelles Polyrhythmus-Metronom — Nachbau der Base44-App *RhythmCircle* als
+eigenständige, lokal laufende Web-App (Grundlage für die spätere Android-App).
+
+Die rekonstruierte Funktions-Spezifikation des Originals steht in [SPEC.md](SPEC.md).
+
+## Entwicklung
+
+```bash
+npm install
+npm run dev
+```
+
+Läuft auf <http://localhost:5699>.
+
+| Befehl | Zweck |
+|---|---|
+| `npm run dev` | Dev-Server mit HMR |
+| `npm run build` | Produktions-Build nach `dist/` |
+| `npm run preview` | Build lokal testen |
+| `npm run typecheck` | TypeScript prüfen |
+
+## Modi
+
+| Route | Modus | Inhalt |
+|---|---|---|
+| `#/` | Circle | Polyrhythmus-Metronom mit konzentrischen Rhythmuskreisen |
+| `#/metronome` | Metronome | Klassischer Metronom mit Pendel |
+| `#/practice` | Practice | Generiertes Rhythmus-Notenlesen |
+| `#/statistics` | Statistik | Übungsminuten und Durchläufe pro Tag |
+| `#/settings` | Einstellungen | Theme, Display, Vibration, Daten |
+
+Presets lassen sich in allen drei Spielmodi unter eigenem Namen speichern und
+wieder laden (Button „Presets" oben rechts); jeder Modus hat seine eigene Liste.
+
+## Klangbibliothek
+
+Vierzehn Instrumente, alle in Web Audio synthetisiert — keine Samples, damit die
+App klein und offlinefähig bleibt:
+
+Metronom · Bass Drum · Snare · Hi-Hat · Rimshot · Clap · Tom hoch · Tom tief ·
+Ride · Crash · Cowbell · Triangel · Klavier · Xylophon
+
+Trommeln entstehen aus Sinus-Sweeps und gefiltertem Rauschen, Becken und Cowbell
+aus sechs inharmonischen Rechteckwellen (die klassische 808-Methode), Klavier,
+Triangel und Xylophon aus einem Grundton mit festen Teiltönen.
+
+Im **Metronome**-Tab ist der Klang für die Eins, die übrigen Zählzeiten und die
+Unterteilungen getrennt wählbar; im **Practice**-Tab wählst du den Klang der
+Noten. Ein Wechsel spielt den Sound sofort zur Probe an.
+
+## Practice-Tab
+
+- **Takte/Zeile** und **Zeilen** getrennt einstellbar (je 1–4). Zwei Takte pro
+  Zeile ist die Voreinstellung; bis zu vier Zeilen stehen untereinander wie in
+  gedruckten Noten, Taktart nur auf der ersten.
+- **Kombinationen** — bei Achteln und Sechzehnteln wählst du aus, welche
+  Ein-Zählzeit-Rhythmuszellen vorkommen dürfen (4 bzw. 16 Stück, als echte
+  Notenbilder dargestellt). Jede Zählzeit wird dann zufällig aus dem gewählten
+  Vorrat gebaut — so übst du gezielt eine Figur statt beliebiger Zufallsrhythmen.
+- **Endloses Lesen** — sobald der Playhead eine Zeile verlassen hat, wird genau
+  diese Zeile im Hintergrund durch neues Material ersetzt. Es kommt also
+  ununterbrochen Neues nach, ohne dass sich je die Zeile ändert, die du gerade
+  liest. Braucht mindestens zwei Zeilen.
+
+## Unterschiede zum Original
+
+**Timing.** Das Original taktete per `setInterval`, was hörbar driftet. Hier
+läuft ein Lookahead-Scheduler (`src/lib/scheduler.ts`): ein 25-ms-Timer stellt
+Töne 120 ms im Voraus in die Web-Audio-Queue, die Ausgabe hängt damit an der
+Audio-Clock statt am JS-Event-Loop. Gemessen über 55 Schläge: 0 ms Abweichung.
+Die Visualisierung wird aus derselben Queue per `requestAnimationFrame`
+nachgezogen, Bild und Ton bleiben synchron.
+
+**Persistenz.** BPM, Instrumente, Taktart, Presets und Statistik liegen im
+`localStorage` — nach einem Neustart ist alles noch da. Das Original hielt
+alles nur im Speicher, ein Reload setzte zurück.
+
+**Kein Konto.** Kein Login, kein Server, keine Datenübertragung. Die App
+funktioniert vollständig offline.
+
+**Tap-Tempo.** Tempo antippen statt am Regler suchen; Mittelwert über die
+letzten sechs Taps, Pause > 2,5 s startet eine neue Messung.
+
+**Wake-Lock.** Der Bildschirm bleibt während der Wiedergabe an
+(abschaltbar in den Einstellungen).
+
+**Haptik.** Kurze Vibration auf Zählzeiten und beim Tappen (abschaltbar).
+
+**Notation.** Achtel und Sechzehntel werden gebalkt statt einzeln gefähnelt.
+Gruppiert wird pro Zählzeit — Balken überschreiten nie eine Zählzeit, genau das
+macht das Metrum lesbar. Innerhalb einer Zählzeit bekommt jede ununterbrochene
+Folge von zwei oder mehr Noten einen Balken (bei Sechzehnteln doppelt), eine
+allein stehende Note behält ihr Fähnchen. Die Taktbreite wächst mit der
+Notendichte; wird eine Übung zu breit für die Karte, scrollt das System
+horizontal und zieht beim Abspielen automatisch zum aktuellen Takt mit.
+
+**Statistik.** Das Original zeigte eine „Genauigkeit", die keine Messung war,
+sondern die Formel `40 + Durchläufe × 20`. Stattdessen werden hier die
+tatsächlichen **Durchläufe** gezählt und offen so benannt. Nur Sessions ab
+30 Sekunden werden gespeichert.
+
+## Icon
+
+Das Motiv ist die Aussage der App in einem Bild: ein Vierer- und ein
+Dreier-Zyklus als Quadrat und Dreieck übereinander, die sich nur auf der Eins
+treffen — dort sitzt der hervorgehobene Punkt.
+
+| Datei | Zweck |
+|---|---|
+| `public/icon.svg` | Master, abgerundetes Quadrat |
+| `public/icon-maskable.svg` | Android-Adaptive, Motiv auf 70 % in der Safe Zone |
+| `public/favicon.svg` | reduziert, lesbar bis 16 px |
+| `public/icons/*.png` | gerenderte Größen (1024 – 32, Apple-Touch, maskable) |
+
+PNGs neu erzeugen nach einer Änderung an den SVGs:
+
+```bash
+node scripts/render-icons.mjs
+```
+
+## Aufbau
+
+```
+src/
+  lib/
+    audio.ts        Web-Audio-Synthese aller sechs Sounds (keine Samples)
+    scheduler.ts    Lookahead-Scheduler
+    storage.ts      localStorage-Helfer und persistente Hooks
+    device.ts       Wake-Lock und Vibration
+    utils.ts        kgV, Winkel, Klassen-Helfer
+  store/            Metronom-State und Theme (React Context, persistiert)
+  components/       Layout, Rhythmuskreis, Notensystem, BPM-Regler, UI-Bausteine
+  pages/            Ein Modul pro Route
+```
+
+Der Kern des Polyrhythmus liegt in `CirclePage`: alle Instrumente teilen sich
+ein Raster von `kgV(alle Beat-Zahlen)` Schritten pro 4/4-Takt. Ein Instrument
+mit N Beats spielt also alle `kgV / N` Schritte — so laufen 4 gegen 3 gegen 7
+exakt zusammen und treffen sich beim Taktanfang wieder.
+
+## Nächster Schritt: Android
+
+Geplant über Capacitor (gleicher Code, nativer Container):
+
+```bash
+npm i -D @capacitor/cli && npm i @capacitor/core @capacitor/android
+npx cap init Polyrhythm com.deinname.polyrhythm --web-dir=dist
+npm run build && npx cap add android && npx cap sync
+```
+
+Das Routing läuft bereits über Hash-Routen und der Build nutzt relative Pfade,
+damit die App aus dem Dateisystem des WebViews funktioniert. Für den Play Store
+kommen dann noch App-Icons, Splash-Screen, Signing-Key und ein AAB-Release-Build
+dazu.

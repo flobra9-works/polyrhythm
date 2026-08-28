@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 200 20% 97%;
+    --foreground: 200 15% 15%;
+    --card: 200 15% 99%;
+    --card-foreground: 200 15% 15%;
+    --primary: 174 72% 42%;
+    --primary-foreground: 200 30% 8%;
+    --secondary: 200 12% 90%;
+    --secondary-foreground: 200 15% 18%;
+    --muted: 200 10% 92%;
+    --muted-foreground: 200 8% 42%;
+    --accent: 174 30% 88%;
+    --accent-foreground: 200 40% 12%;
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 200 12% 84%;
+    --ring: 174 72% 42%;
+
+    --chart-1: 174 72% 42%;
+    --chart-2: 200 15% 45%;
+
+    --radius: 0.75rem;
+    --font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  .dark {
+    --background: 200 18% 8%;
+    --foreground: 180 15% 92%;
+    --card: 200 16% 11%;
+    --card-foreground: 180 15% 92%;
+    --primary: 174 75% 45%;
+    --primary-foreground: 200 30% 6%;
+    --secondary: 200 14% 16%;
+    --secondary-foreground: 180 15% 92%;
+    --muted: 200 14% 14%;
+    --muted-foreground: 200 10% 55%;
+    --accent: 174 30% 18%;
+    --accent-foreground: 180 15% 92%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 200 14% 20%;
+    --ring: 174 75% 45%;
+
+    --chart-1: 174 75% 45%;
+    --chart-2: 200 12% 60%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    /* A metronome is a tap-heavy UI — never let a double tap zoom the page. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@layer utilities {
+  .glow-turquoise {
+    box-shadow:
+      0 0 20px -4px hsl(var(--primary) / 0.55),
+      0 0 44px -12px hsl(var(--primary) / 0.35);
+  }
+
+  .glow-text {
+    text-shadow: 0 0 18px hsl(var(--primary) / 0.45);
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

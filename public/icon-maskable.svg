@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Polyrhythm">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#121f24" />
+      <stop offset="55%" stop-color="#0d171b" />
+      <stop offset="100%" stop-color="#091114" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.22" />
+      <stop offset="55%" stop-color="#2dd4bf" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#2dd4bf" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Full bleed: launchers crop this to their own shape. -->
+  <rect width="512" height="512" fill="url(#bg)" />
+  <circle cx="256" cy="256" r="256" fill="url(#glow)" />
+
+  <!-- Scaled to 70% so nothing important sits outside the safe zone. -->
+  <g transform="translate(256 256) scale(0.7) translate(-256 -256)">
+    <circle cx="256" cy="256" r="170" fill="none" stroke="#2dd4bf" stroke-opacity="0.16" stroke-width="2.8" />
+    <path
+      d="M 256 86 L 426 256 L 256 426 L 86 256 Z"
+      fill="none"
+      stroke="#2dd4bf"
+      stroke-opacity="0.34"
+      stroke-width="4.2"
+      stroke-linejoin="round"
+    />
+
+    <circle cx="256" cy="256" r="104" fill="none" stroke="#5eead4" stroke-opacity="0.16" stroke-width="2.8" />
+    <path
+      d="M 256 152 L 346.07 308 L 165.93 308 Z"
+      fill="none"
+      stroke="#5eead4"
+      stroke-opacity="0.3"
+      stroke-width="3.6"
+      stroke-linejoin="round"
+    />
+
+    <circle cx="426" cy="256" r="14" fill="#2dd4bf" />
+    <circle cx="256" cy="426" r="14" fill="#2dd4bf" />
+    <circle cx="86" cy="256" r="14" fill="#2dd4bf" />
+
+    <circle cx="346.07" cy="308" r="11" fill="#5eead4" />
+    <circle cx="165.93" cy="308" r="11" fill="#5eead4" />
+    <circle cx="256" cy="152" r="11" fill="#5eead4" />
+
+    <circle cx="256" cy="86" r="34" fill="#2dd4bf" fill-opacity="0.18" />
+    <circle cx="256" cy="86" r="19" fill="#2dd4bf" />
+
+    <circle cx="256" cy="256" r="30" fill="#0b1417" stroke="#2dd4bf" stroke-opacity="0.4" stroke-width="2.8" />
+    <circle cx="256" cy="256" r="6.5" fill="#2dd4bf" />
+  </g>
+</svg>

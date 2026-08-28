@@ -1,0 +1,121 @@
+import { useMemo } from 'react'
+import { Clock, Repeat, TrendingUp } from 'lucide-react'
+import { useCollection } from '@/lib/storage'
+import type { PracticeSession } from '@/types'
+
+interface DayTotal {
+  date: string
+  minutes: number
+  loops: number
+}
+
+function formatDay(iso: string): string {
+  const d = new Date(iso + 'T00:00:00')
+  return `${d.getDate()}.${d.getMonth() + 1}.`
+}
+
+function Sparkline({ days }: { days: DayTotal[] }) {
+  const W = 320
+  const H = 120
+  const PAD = 8
+
+  const max = Math.max(...days.map((d) => d.minutes), 1)
+  const step = days.length > 1 ? (W - PAD * 2) / (days.length - 1) : 0
+
+  const points = days.map((d, i) => ({
+    x: PAD + i * step,
+    y: H - PAD - (d.minutes / max) * (H - PAD * 2),
+    day: d,
+  }))
+
+  const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ')
+  const area = `${line} L ${points[points.length - 1].x} ${H - PAD} L ${points[0].x} ${H - PAD} Z`
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Übungsminuten pro Tag">
+      <defs>
+        <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      {points.length > 1 && <path d={area} fill="url(#fade)" />}
+      {points.length > 1 && (
+        <path d={line} fill="none" stroke="hsl(var(--primary))" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      )}
+
+      {points.map((p, i) => (
+        <g key={i}>
+          <circle cx={p.x} cy={p.y} r="3" fill="hsl(var(--primary))" />
+          <title>
+            {formatDay(p.day.date)}: {p.day.minutes} min, {p.day.loops} Durchläufe
+          </title>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function Stat({ icon, value, label }: { icon: React.ReactNode; value: string | number; label: string }) {
+  return (
+    <div className="rounded-xl border border-border/40 bg-card/40 p-3 text-center">
+      <div className="mx-auto mb-1 text-primary">{icon}</div>
+      <div className="text-lg font-bold tabular-nums">{value}</div>
+      <div className="text-[10px] text-muted-foreground">{label}</div>
+    </div>
+  )
+}
+
+export function StatsPage() {
+  const { items } = useCollection<PracticeSession>('sessions')
+
+  const days = useMemo<DayTotal[]>(() => {
+    const byDate = new Map<string, DayTotal>()
+    for (const s of items) {
+      const entry = byDate.get(s.date) ?? { date: s.date, minutes: 0, loops: 0 }
+      entry.minutes += s.minutes
+      entry.loops += s.loops
+      byDate.set(s.date, entry)
+    }
+    return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
+  }, [items])
+
+  const totalMinutes = days.reduce((sum, d) => sum + d.minutes, 0)
+  const totalLoops = days.reduce((sum, d) => sum + d.loops, 0)
+
+  return (
+    <div className="space-y-6">
+      <div className="text-center">
+        <h1 className="font-display text-2xl font-bold tracking-tight">Statistik</h1>
+        <p className="mt-1 text-xs text-muted-foreground">Deine Übungsfortschritte</p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-3">
+        <Stat icon={<Clock size={18} className="mx-auto" />} value={totalMinutes} label="Minuten" />
+        <Stat icon={<Repeat size={18} className="mx-auto" />} value={totalLoops} label="Durchläufe" />
+        <Stat icon={<TrendingUp size={18} className="mx-auto" />} value={days.length} label="Tage" />
+      </div>
+
+      {days.length > 0 ? (
+        <div className="rounded-2xl border border-border/40 bg-card/30 p-4 backdrop-blur-sm">
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            Minuten pro Tag
+          </div>
+          <Sparkline days={days} />
+          <div className="mt-2 flex justify-between text-[10px] tabular-nums text-muted-foreground">
+            <span>{formatDay(days[0].date)}</span>
+            <span>{formatDay(days[days.length - 1].date)}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="py-12 text-center">
+          <p className="text-sm text-muted-foreground">Noch keine Übungsdaten vorhanden.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Übe im Practice-Modus, um Statistiken zu sammeln.
+          </p>
+        </div>
+      )}
+    </div>
+  )
+}

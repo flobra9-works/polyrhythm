@@ -1,0 +1,288 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Infinity as InfinityIcon, RefreshCw } from 'lucide-react'
+import { ComboPicker } from '@/components/ComboPicker'
+import { NotationStaff } from '@/components/NotationStaff'
+import { PlayButton } from '@/components/PlayButton'
+import { PresetDialog } from '@/components/PresetDialog'
+import { TapTempo } from '@/components/TapTempo'
+import { Chip, SectionLabel, Select, Stepper } from '@/components/ui'
+import { playSound, SOUNDS } from '@/lib/audio'
+import { haptic, useWakeLock } from '@/lib/device'
+import { generateBar, supportsCombos } from '@/lib/rhythm'
+import { useMetronomeEngine } from '@/lib/scheduler'
+import { clamp, cn, MAX_BPM, MIN_BPM, todayISO } from '@/lib/utils'
+import { useCollection } from '@/lib/storage'
+import { useMetronome } from '@/store/metronome'
+import type { PracticeConfig, PracticeSession } from '@/types'
+
+export const NOTE_VALUES = [
+  { label: 'Ganze', noteValue: 1, slotsPerBar: 1 },
+  { label: 'Halbe', noteValue: 2, slotsPerBar: 2 },
+  { label: 'Viertel', noteValue: 4, slotsPerBar: 4 },
+  { label: 'Achtel', noteValue: 8, slotsPerBar: 8 },
+  { label: 'Sechzehntel', noteValue: 16, slotsPerBar: 16 },
+]
+
+/** Every bar is 4/4, so a bar is always four quarter notes long. */
+const QUARTERS_PER_BAR = 4
+
+export function PracticePage() {
+  const { bpm, setBpm, practiceConfig, setPracticeConfig, keepAwake } = useMetronome()
+  const { complexity, barsPerLine, lines, endless, sound, combos } = practiceConfig
+
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [bars, setBars] = useState<boolean[][]>([])
+  const [currentBar, setCurrentBar] = useState(-1)
+  const [currentSlot, setCurrentSlot] = useState(-1)
+  const { add: addSession } = useCollection<PracticeSession>('sessions')
+
+  useWakeLock(isPlaying && keepAwake)
+
+  const { noteValue, slotsPerBar } = NOTE_VALUES[complexity]
+  const activeCombos = combos[String(noteValue)] ?? []
+  const totalBars = barsPerLine * lines
+
+  const patch = (p: Partial<PracticeConfig>) => setPracticeConfig((c) => ({ ...c, ...p }))
+
+  const bpmRef = useRef(bpm)
+  bpmRef.current = bpm
+  const barsRef = useRef(bars)
+  barsRef.current = bars
+  const slotsRef = useRef(slotsPerBar)
+  slotsRef.current = slotsPerBar
+  const soundRef = useRef(sound)
+  soundRef.current = sound
+  const layoutRef = useRef({ barsPerLine, lines, endless, noteValue, combos: activeCombos })
+  layoutRef.current = { barsPerLine, lines, endless, noteValue, combos: activeCombos }
+
+  const lastLine = useRef(-1)
+  const startedAt = useRef<number | null>(null)
+  const loops = useRef(0)
+
+  const regenerate = useCallback(() => {
+    setBars(Array.from({ length: totalBars }, () => generateBar(noteValue, activeCombos)))
+    setCurrentBar(-1)
+    setCurrentSlot(-1)
+    lastLine.current = -1
+    // Joined rather than compared by reference: the array is rebuilt on
+    // every render, so its identity would retrigger this forever.
+  }, [totalBars, noteValue, activeCombos.join()])
+
+  useEffect(() => {
+    regenerate()
+  }, [regenerate])
+
+  const stepDuration = useCallback(() => 60 / bpmRef.current / (slotsRef.current / QUARTERS_PER_BAR), [])
+
+  const onSchedule = useCallback((step: number, time: number) => {
+    const list = barsRef.current
+    if (!list.length) return
+    const slots = slotsRef.current
+    const bar = Math.floor(step / slots) % list.length
+    const slot = step % slots
+    if (list[bar]?.[slot]) playSound(soundRef.current, 0.7, time)
+  }, [])
+
+  const onStep = useCallback((step: number) => {
+    const list = barsRef.current
+    if (!list.length) return
+
+    const slots = slotsRef.current
+    const barIndex = Math.floor(step / slots) % list.length
+    const slot = step % slots
+    setCurrentBar(barIndex)
+    setCurrentSlot(slot)
+    if (list[barIndex]?.[slot]) haptic(barIndex === 0 && slot === 0 ? 16 : 8)
+
+    const cycle = slots * list.length
+    if (step > 0 && cycle > 0 && step % cycle === 0) loops.current++
+
+    // Endless reading: once the playhead has left a line, that line is replaced
+    // with fresh material, so there is always something new coming up. Only the
+    // line behind the playhead is touched — never the one being read or the
+    // notes the scheduler has already queued.
+    const { barsPerLine: bpl, lines: lineCount, endless: on, noteValue: nv, combos: pool } = layoutRef.current
+    const line = Math.floor(barIndex / bpl)
+    if (line !== lastLine.current) {
+      const previous = lastLine.current
+      lastLine.current = line
+      if (on && lineCount > 1 && previous >= 0) {
+        setBars((current) =>
+          current.map((bar, i) => (Math.floor(i / bpl) === previous ? generateBar(nv, pool) : bar)),
+        )
+      }
+    }
+  }, [])
+
+  useMetronomeEngine({ isPlaying, stepDuration, onSchedule, onStep })
+
+  const saveSession = () => {
+    if (startedAt.current === null) return
+    const elapsed = Date.now() - startedAt.current
+    startedAt.current = null
+
+    // Anything under half a minute is not a practice session worth logging.
+    if (elapsed >= 30_000) {
+      addSession({ date: todayISO(), minutes: Math.max(1, Math.round(elapsed / 60_000)), loops: loops.current })
+    }
+    loops.current = 0
+  }
+
+  const toggle = () => {
+    setIsPlaying((p) => {
+      if (p) {
+        saveSession()
+        setCurrentBar(-1)
+        setCurrentSlot(-1)
+        lastLine.current = -1
+      } else {
+        startedAt.current = Date.now()
+        loops.current = 0
+        lastLine.current = -1
+      }
+      return !p
+    })
+  }
+
+  // A session in progress when the page unmounts should still count.
+  useEffect(() => () => saveSession(), [])
+
+  const toggleEndless = () => {
+    // Reading ahead only works if there is a line ahead to read.
+    if (!endless && lines < 2) patch({ endless: true, lines: 2 })
+    else patch({ endless: !endless })
+  }
+
+  const currentLine = currentBar >= 0 ? Math.floor(currentBar / barsPerLine) : 0
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight">Practice</h1>
+          <p className="mt-1 text-xs text-muted-foreground">Notenlesen üben</p>
+        </div>
+        <PresetDialog<PracticeConfig>
+          mode="practice"
+          currentData={practiceConfig}
+          onLoad={(d) => d && setPracticeConfig((c) => ({ ...c, ...d }))}
+        />
+      </div>
+
+      <NotationStaff
+        bars={bars}
+        barsPerLine={barsPerLine}
+        noteValue={noteValue}
+        currentBar={currentBar}
+        currentSlot={currentSlot}
+        isPlaying={isPlaying}
+      />
+
+      <div className="text-center text-xs uppercase tracking-[0.15em] tabular-nums text-muted-foreground">
+        {lines > 1 && `Zeile ${currentLine + 1}/${lines} · `}
+        Takt {(Math.max(currentBar, 0) % barsPerLine) + 1}/{barsPerLine} · {bpm} BPM
+      </div>
+
+      <section className="space-y-2">
+        <SectionLabel className="text-center">Notenwert</SectionLabel>
+        <div className="flex flex-wrap justify-center gap-2">
+          {NOTE_VALUES.map((n, i) => (
+            <Chip key={n.label} active={complexity === i} onClick={() => patch({ complexity: i })}>
+              {n.label}
+            </Chip>
+          ))}
+        </div>
+      </section>
+
+      {supportsCombos(noteValue) && (
+        <ComboPicker
+          noteValue={noteValue}
+          selected={activeCombos}
+          onChange={(next) => patch({ combos: { ...combos, [String(noteValue)]: next } })}
+        />
+      )}
+
+      <div className="flex items-end justify-center gap-5">
+        <Stepper label="Takte/Zeile" value={barsPerLine} onChange={(v) => patch({ barsPerLine: v })} min={1} max={4} />
+        <Stepper
+          label="Zeilen"
+          value={lines}
+          onChange={(v) => patch({ lines: v, endless: v < 2 ? false : endless })}
+          min={1}
+          max={4}
+        />
+      </div>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={endless}
+        onClick={toggleEndless}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-xl border p-4 text-left transition-all',
+          endless ? 'border-primary bg-primary/10' : 'border-border/40 bg-card/40',
+        )}
+      >
+        <InfinityIcon size={18} className={endless ? 'text-primary' : 'text-muted-foreground'} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium">Endloses Lesen</span>
+          <span className="block text-xs text-muted-foreground">
+            Gelesene Zeilen werden im Hintergrund durch neue ersetzt
+          </span>
+        </span>
+        <span
+          className={cn('relative h-6 w-11 shrink-0 rounded-full transition-colors', endless ? 'bg-primary' : 'bg-muted')}
+        >
+          <span
+            className={cn(
+              'absolute top-0.5 h-5 w-5 rounded-full bg-background transition-transform',
+              endless ? 'translate-x-[1.375rem]' : 'translate-x-0.5',
+            )}
+          />
+        </span>
+      </button>
+
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-border/40 bg-card/40 p-3">
+        <SectionLabel>Sound</SectionLabel>
+        <Select
+          aria-label="Sound der Noten"
+          value={sound}
+          onChange={(v) => {
+            patch({ sound: v })
+            playSound(v, 0.7)
+          }}
+          options={SOUNDS}
+          className="flex-1"
+        />
+      </div>
+
+      <div className="flex items-center justify-center gap-5">
+        <Stepper
+          value={bpm}
+          onChange={(v) => setBpm(clamp(v, MIN_BPM, MAX_BPM))}
+          min={MIN_BPM}
+          max={MAX_BPM}
+          suffix="BPM"
+          size="lg"
+        />
+        <TapTempo onTempo={setBpm} />
+      </div>
+
+      <div className="flex items-center justify-center gap-4">
+        <button
+          type="button"
+          aria-label="Neue Übung"
+          onClick={regenerate}
+          className="flex h-11 w-11 items-center justify-center rounded-full border border-border/40 bg-secondary/50 text-muted-foreground transition-all hover:text-foreground active:scale-95"
+        >
+          <RefreshCw size={18} />
+        </button>
+        <PlayButton isPlaying={isPlaying} onToggle={toggle} />
+      </div>
+
+      <p className="text-center text-[11px] text-muted-foreground">
+        Übungen ab 30 Sekunden werden in der Statistik gespeichert.
+      </p>
+    </div>
+  )
+}
