@@ -9,7 +9,8 @@ Auf dem Handy im Browser öffnen und über das Menü „Zum Startbildschirm
 hinzufügen" installieren — die App startet dann im Vollbild mit eigenem Icon.
 Jedes Gerät hat seine eigenen Daten, es gibt keine Synchronisation.
 
-Die rekonstruierte Funktions-Spezifikation des Originals steht in [SPEC.md](SPEC.md).
+Die rekonstruierte Funktions-Spezifikation der Original-App liegt als `SPEC.md`
+nur lokal und ist bewusst nicht Teil dieses Repos.
 
 ## Entwicklung
 
@@ -84,8 +85,10 @@ nachgezogen, Bild und Ton bleiben synchron.
 `localStorage` — nach einem Neustart ist alles noch da. Das Original hielt
 alles nur im Speicher, ein Reload setzte zurück.
 
-**Kein Konto.** Kein Login, kein Server, keine Datenübertragung. Die App
-funktioniert vollständig offline.
+**Kein Konto.** Kein Login, keine Datenübertragung, keine Fremd-Requests zur
+Laufzeit — alle Daten bleiben im Browser des Geräts. Zum *Laden* der Seite
+braucht es über GitHub Pages allerdings Netz: es gibt noch keinen Service
+Worker, die App ist also nicht echt offlinefähig.
 
 **Tap-Tempo.** Tempo antippen statt am Regler suchen; Mittelwert über die
 letzten sechs Taps, Pause > 2,5 s startet eine neue Messung.
@@ -132,9 +135,10 @@ node scripts/render-icons.mjs
 ```
 src/
   lib/
-    audio.ts        Web-Audio-Synthese aller sechs Sounds (keine Samples)
+    audio.ts        Web-Audio-Synthese aller vierzehn Sounds (keine Samples)
+    rhythm.ts       Rhythmuszellen und Takt-Generator
     scheduler.ts    Lookahead-Scheduler
-    storage.ts      localStorage-Helfer und persistente Hooks
+    storage.ts      localStorage-Helfer, persistente Hooks, Migrationen
     device.ts       Wake-Lock und Vibration
     utils.ts        kgV, Winkel, Klassen-Helfer
   store/            Metronom-State und Theme (React Context, persistiert)
