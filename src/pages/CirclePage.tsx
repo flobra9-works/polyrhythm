@@ -3,7 +3,7 @@ import { Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
 import { PlayButton } from '@/components/PlayButton'
 import { PresetDialog } from '@/components/PresetDialog'
-import { RhythmCircle, RING_COLORS } from '@/components/RhythmCircle'
+import { RhythmCircle, RING_COLORS, type Playhead } from '@/components/RhythmCircle'
 import { TapTempo } from '@/components/TapTempo'
 import { SectionLabel, Select, Slider } from '@/components/ui'
 import { playSound, SOUND_LABELS, SOUNDS, type SoundType } from '@/lib/audio'
@@ -35,6 +35,14 @@ export function CirclePage() {
   const { bpm, setBpm, instruments, setInstruments, keepAwake } = useMetronome()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentBeats, setCurrentBeats] = useState<Record<string, number>>({})
+  const [playhead, setPlayhead] = useState<Playhead>({
+    angle: 0,
+    stepMs: 500,
+    tick: 0,
+    progress: 0,
+    hits: [],
+    downbeat: false,
+  })
   const [newType, setNewType] = useState<SoundType>('kick')
   const [newBeats, setNewBeats] = useState(4)
 
@@ -73,22 +81,39 @@ export function CirclePage() {
   const onStep = useCallback((step: number) => {
     const steps = gridSteps()
     const next: Record<string, number> = {}
-    let downbeat = false
-    for (const inst of instrumentsRef.current) {
+    const hits: string[] = []
+
+    instrumentsRef.current.forEach((inst, index) => {
       const every = steps / inst.beats
       const beat = Math.floor(step / every) % inst.beats
       next[inst.id] = beat
-      if (step % every === 0 && beat === 0 && !inst.muted && inst.pattern?.[0] !== false) downbeat = true
-    }
+      if (step % every === 0 && !inst.muted && inst.pattern?.[beat] !== false) {
+        hits.push(RING_COLORS[index % RING_COLORS.length])
+      }
+    })
+
+    const downbeat = step % steps === 0
     if (downbeat) haptic(14)
     setCurrentBeats(next)
-  }, [])
+    setPlayhead({
+      // Counted up rather than wrapped, so the hand never rotates backwards.
+      angle: ((step + 1) / steps) * 360,
+      stepMs: stepDuration() * 1000,
+      tick: step,
+      progress: ((step % steps) + 1) / steps,
+      hits,
+      downbeat,
+    })
+  }, [stepDuration])
 
   useMetronomeEngine({ isPlaying, stepDuration, onSchedule, onStep })
 
   const toggle = () => {
     setIsPlaying((p) => {
-      if (p) setCurrentBeats({})
+      if (p) {
+        setCurrentBeats({})
+        setPlayhead({ angle: 0, stepMs: 500, tick: 0, progress: 0, hits: [], downbeat: false })
+      }
       return !p
     })
   }
@@ -151,6 +176,7 @@ export function CirclePage() {
           instruments={instruments}
           currentBeats={currentBeats}
           isPlaying={isPlaying}
+          playhead={playhead}
           onToggleBeat={toggleBeat}
         />
       </div>
@@ -176,8 +202,9 @@ export function CirclePage() {
           {instruments.map((inst, index) => (
             <li key={inst.id} className="rounded-xl border border-border/40 bg-card/40 p-3">
               <div className="flex items-center gap-3">
+                {/* Doubles as the legend for the ring of the same colour. */}
                 <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-inset ring-black/10"
                   style={{ background: RING_COLORS[index % RING_COLORS.length] }}
                 />
                 <div className="min-w-0 flex-1">

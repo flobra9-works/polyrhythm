@@ -24,6 +24,17 @@
     --chart-1: 174 72% 42%;
     --chart-2: 200 15% 45%;
 
+    /* One hue per instrument ring, spread around the colour wheel so no two
+       rings can be confused. Darkened here to stay readable on a light page. */
+    --ring-1: 173 78% 34%;
+    --ring-2: 214 84% 48%;
+    --ring-3: 265 66% 54%;
+    --ring-4: 328 72% 47%;
+    --ring-5: 2 72% 48%;
+    --ring-6: 28 88% 42%;
+    --ring-7: 45 82% 36%;
+    --ring-8: 142 68% 32%;
+
     --radius: 0.75rem;
     --font-display: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
     --font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -49,6 +60,16 @@
 
     --chart-1: 174 75% 45%;
     --chart-2: 200 12% 60%;
+
+    /* Same hues, lifted for a dark page. */
+    --ring-1: 172 72% 52%;
+    --ring-2: 214 90% 66%;
+    --ring-3: 265 88% 72%;
+    --ring-4: 328 84% 66%;
+    --ring-5: 2 88% 68%;
+    --ring-6: 28 92% 60%;
+    --ring-7: 47 92% 58%;
+    --ring-8: 142 66% 55%;
   }
 
   * {

@@ -42,6 +42,19 @@ automatisch nach GitHub Pages (`.github/workflows/deploy.yml`).
 Presets lassen sich in allen drei Spielmodi unter eigenem Namen speichern und
 wieder laden (Button „Presets" oben rechts); jeder Modus hat seine eigene Liste.
 
+## Rhythmuskreis
+
+Jedes Instrument bekommt einen Ring in einer eigenen Farbe — acht über den
+Farbkreis verteilte Töne, damit sich zwei Ringe nie ähnlich sehen. Die Farben
+sind Theme-Tokens (`--ring-1` … `--ring-8`) mit getrennten Werten für Hell und
+Dunkel. Der farbige Punkt in der Instrumentenliste ist die Legende dazu.
+
+In der Mitte läuft ein Zeiger, der pro Takt genau eine Umdrehung macht und
+dadurch immer auf den gerade klingenden Beat zeigt. Der Ring um die Nabe füllt
+sich über den Takt, der Kern pulsiert auf jeder Zählzeit und stärker auf der
+Eins, und jeder Anschlag schickt eine Welle in der Farbe des Instruments nach
+außen.
+
 ## Klangbibliothek
 
 Vierzehn Instrumente, alle in Web Audio synthetisiert — keine Samples, damit die
