@@ -50,6 +50,12 @@ Farbkreis verteilte Töne, damit sich zwei Ringe nie ähnlich sehen. Die Farben
 sind Theme-Tokens (`--ring-1` … `--ring-8`) mit getrennten Werten für Hell und
 Dunkel. Der farbige Punkt in der Instrumentenliste ist die Legende dazu.
 
+Ein Instrument lässt sich antippen und **während der Wiedergabe** ändern: Klang
+und Schrittzahl werden auf dem nächsten Schritt übernommen, ohne dass etwas
+stoppt. Die Engine liest die Liste bei jedem Schritt über eine Referenz, deshalb
+genügt dafür kein Neustart. Beim Ändern der Schrittzahl bleiben die vorhandenen
+Schritte erhalten, neue kommen eingeschaltet dazu.
+
 Über dem Bild schaltest du zwischen **Kreis** und **Raster** um — der Drumcomputer-
 Ansicht. Dort bekommt jedes Instrument eine eigene Zeile, die genau einen Takt
 breit ist und in seine eigene Schrittzahl geteilt wird: drei Schritte stehen also
@@ -74,12 +80,15 @@ außen.
 Vierzehn Instrumente, alle in Web Audio synthetisiert — keine Samples, damit die
 App klein und offlinefähig bleibt:
 
-Metronom · Bass Drum · Snare · Hi-Hat · Rimshot · Clap · Tom hoch · Tom tief ·
-Ride · Crash · Cowbell · Triangel · Klavier · Xylophon
+Metronom · Bass Drum · Snare · Hi-Hat · Hi-Hat offen · Rimshot · Clap ·
+Tom hoch · Tom tief · Ride · Crash · Cowbell · Triangel · Xylophon
+
+Die Namen folgen der eingestellten Sprache.
 
 Trommeln entstehen aus Sinus-Sweeps und gefiltertem Rauschen, Becken und Cowbell
-aus sechs inharmonischen Rechteckwellen (die klassische 808-Methode), Klavier,
-Triangel und Xylophon aus einem Grundton mit festen Teiltönen.
+aus sechs inharmonischen Rechteckwellen (die klassische 808-Methode), Triangel
+und Xylophon aus einem Grundton mit festen Teiltönen. Die offene Hi-Hat ist die
+geschlossene, nur ausklingen gelassen und mit etwas Metall darunter.
 
 Im **Metronome**-Tab ist der Klang für die Eins, die übrigen Zählzeiten und die
 Unterteilungen getrennt wählbar; im **Practice**-Tab wählst du den Klang der

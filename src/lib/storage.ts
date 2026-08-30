@@ -38,6 +38,15 @@ export function runMigrations(): void {
     localStorage.removeItem(PREFIX + from)
   }
 
+  // The piano was dropped in favour of an open hi-hat. Anything still pointing
+  // at it would fall through the synthesiser's switch and play silence.
+  for (const key of ['instruments', 'metronome', 'practice', 'presets']) {
+    const stored = localStorage.getItem(PREFIX + key)
+    if (stored?.includes('"piano"')) {
+      localStorage.setItem(PREFIX + key, stored.replaceAll('"piano"', '"openhat"'))
+    }
+  }
+
   const presets = loadJSON<{ mode?: string }[]>('presets', [])
   if (presets.some((p) => p.mode === 'standard' || p.mode === 'reading')) {
     saveJSON(

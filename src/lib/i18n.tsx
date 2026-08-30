@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, type ReactNode } from 'react'
 import { usePersistentState } from './storage'
+import { SOUND_TYPES, type SoundType } from './audio'
 
 export type Lang = 'en' | 'de'
 
@@ -30,6 +31,21 @@ const en = {
   'common.close': 'Close',
   'common.fullscreen': 'Fullscreen',
   'common.exitFullscreen': 'Leave fullscreen',
+
+  'sound.click': 'Metronome',
+  'sound.kick': 'Bass Drum',
+  'sound.snare': 'Snare',
+  'sound.hihat': 'Hi-Hat',
+  'sound.openhat': 'Open Hi-Hat',
+  'sound.rim': 'Rimshot',
+  'sound.clap': 'Clap',
+  'sound.tomHigh': 'Tom High',
+  'sound.tomLow': 'Tom Low',
+  'sound.ride': 'Ride',
+  'sound.crash': 'Crash',
+  'sound.cowbell': 'Cowbell',
+  'sound.triangle': 'Triangle',
+  'sound.xylophone': 'Xylophone',
 
   'presets.title': 'Presets',
   'presets.manage': 'Manage presets',
@@ -139,6 +155,21 @@ const de: Record<TranslationKey, string> = {
   'common.close': 'Schließen',
   'common.fullscreen': 'Vollbild',
   'common.exitFullscreen': 'Vollbild verlassen',
+
+  'sound.click': 'Metronom',
+  'sound.kick': 'Bass Drum',
+  'sound.snare': 'Snare',
+  'sound.hihat': 'Hi-Hat',
+  'sound.openhat': 'Hi-Hat offen',
+  'sound.rim': 'Rimshot',
+  'sound.clap': 'Clap',
+  'sound.tomHigh': 'Tom hoch',
+  'sound.tomLow': 'Tom tief',
+  'sound.ride': 'Ride',
+  'sound.crash': 'Crash',
+  'sound.cowbell': 'Cowbell',
+  'sound.triangle': 'Triangel',
+  'sound.xylophone': 'Xylophon',
 
   'presets.title': 'Presets',
   'presets.manage': 'Presets verwalten',
@@ -256,6 +287,12 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={{ lang, setLang, t, locale: lang === 'de' ? 'de-DE' : 'en-US' }}>{children}</Ctx.Provider>
   )
+}
+
+/** The sound picker options, named in the current language. */
+export function useSoundOptions(): { value: SoundType; label: string }[] {
+  const { t } = useT()
+  return SOUND_TYPES.map((value) => ({ value, label: t(`sound.${value}` as TranslationKey) }))
 }
 
 export function useT(): I18n {

@@ -7,9 +7,9 @@ import { HeaderActions } from '@/components/HeaderActions'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
-import { playSound, SOUNDS } from '@/lib/audio'
+import { playSound } from '@/lib/audio'
 import { haptic, useWakeLock } from '@/lib/device'
-import { useT } from '@/lib/i18n'
+import { useSoundOptions, useT } from '@/lib/i18n'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { useMetronome } from '@/store/metronome'
@@ -31,6 +31,7 @@ const SWING_DEG = 35
 
 export function MetronomePage() {
   const { t } = useT()
+  const sounds = useSoundOptions()
   const { bpm, setBpm, metronomeConfig, setMetronomeConfig, keepAwake } = useMetronome()
   const { numerator, denominator, subdivision, volume, muted, accentSound, beatSound, subSound } = metronomeConfig
   const [isPlaying, setIsPlaying] = useState(false)
@@ -119,7 +120,7 @@ export function MetronomePage() {
           patch({ [key]: v } as Partial<MetronomeConfig>)
           playSound(v, volume)
         }}
-        options={SOUNDS}
+        options={sounds}
         className="w-40"
       />
     </div>

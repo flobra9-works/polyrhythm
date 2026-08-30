@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { CircleDot, Grid3x3, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { ChevronDown, CircleDot, Grid3x3, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
 import { DrumGrid } from '@/components/DrumGrid'
 import { FloatingPlay } from '@/components/FloatingPlay'
@@ -8,9 +8,9 @@ import { PresetDialog } from '@/components/PresetDialog'
 import { RhythmCircle, RING_COLORS, type Playhead } from '@/components/RhythmCircle'
 import { TapTempo } from '@/components/TapTempo'
 import { SectionLabel, Select, Slider } from '@/components/ui'
-import { playSound, SOUND_LABELS, SOUNDS, type SoundType } from '@/lib/audio'
+import { playSound, type SoundType } from '@/lib/audio'
 import { haptic, useWakeLock } from '@/lib/device'
-import { useT, type TranslationKey } from '@/lib/i18n'
+import { useSoundOptions, useT, type TranslationKey } from '@/lib/i18n'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, lcm, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { useMetronome } from '@/store/metronome'
@@ -42,6 +42,7 @@ interface CirclePreset {
 
 export function CirclePage() {
   const { t } = useT()
+  const sounds = useSoundOptions()
   const { bpm, setBpm, instruments, setInstruments, circleView, setCircleView, keepAwake } = useMetronome()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentBeats, setCurrentBeats] = useState<Record<string, number>>({})
@@ -56,6 +57,7 @@ export function CirclePage() {
   })
   const [newType, setNewType] = useState<SoundType>('kick')
   const [newBeats, setNewBeats] = useState(4)
+  const [editing, setEditing] = useState<string | null>(null)
 
   useWakeLock(isPlaying && keepAwake)
 
@@ -136,7 +138,7 @@ export function CirclePage() {
       {
         id: crypto.randomUUID(),
         type: newType,
-        name: SOUND_LABELS[newType],
+        name: sounds.find((s) => s.value === newType)!.label,
         beats: newBeats,
         volume: 0.7,
         muted: false,
@@ -151,6 +153,35 @@ export function CirclePage() {
 
   const removeInstrument = (id: string) => setInstruments((list) => list.filter((i) => i.id !== id))
 
+  /**
+   * Changing an instrument mid-play is the point: the engine reads the list
+   * through a ref on every step, so a new sound or beat count is picked up on
+   * the next step without stopping.
+   */
+  const changeSound = (id: string, type: SoundType) => {
+    const label = sounds.find((s) => s.value === type)!.label
+    setInstruments((list) =>
+      list.map((i) => {
+        if (i.id !== id) return i
+        // Keep a name the user typed; replace one that is just the old sound's.
+        const wasDefault = sounds.some((s) => s.label === i.name)
+        return { ...i, type, name: wasDefault ? label : i.name }
+      }),
+    )
+    playSound(type, 0.7)
+  }
+
+  const changeBeats = (id: string, beats: number) =>
+    setInstruments((list) =>
+      list.map((i) => {
+        if (i.id !== id) return i
+        const old = i.pattern ?? Array<boolean>(i.beats).fill(true)
+        // Keep the steps that still exist; anything new starts switched on.
+        const pattern = Array.from({ length: beats }, (_, k) => old[k] ?? true)
+        return { ...i, beats, pattern }
+      }),
+    )
+
   const toggleBeat = (id: string, beat: number) => {
     haptic(8)
     setInstruments((list) =>
@@ -162,6 +193,11 @@ export function CirclePage() {
       }),
     )
   }
+
+  const beatOptions = BEAT_OPTIONS.map(([beats, signature]) => ({
+    value: beats,
+    label: `${beats} ${t('common.beats')}${signature ? ` (${signature})` : ''}`,
+  }))
 
   const loadPreset = (data: CirclePreset) => {
     if (typeof data?.bpm === 'number') setBpm(clamp(data.bpm, MIN_BPM, MAX_BPM))
@@ -242,12 +278,26 @@ export function CirclePage() {
                   className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-inset ring-black/10"
                   style={{ background: RING_COLORS[index % RING_COLORS.length] }}
                 />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{inst.name}</div>
-                  <div className="text-[11px] text-muted-foreground">
-                    {inst.beats} {t('common.beats')}
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  aria-expanded={editing === inst.id}
+                  onClick={() => setEditing((id) => (id === inst.id ? null : inst.id))}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{inst.name}</span>
+                    <span className="block text-[11px] text-muted-foreground">
+                      {inst.beats} {t('common.beats')}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    size={14}
+                    className={cn(
+                      'shrink-0 text-muted-foreground transition-transform',
+                      editing === inst.id && 'rotate-180',
+                    )}
+                  />
+                </button>
 
                 <button
                   type="button"
@@ -270,6 +320,31 @@ export function CirclePage() {
                 </button>
               </div>
 
+              {editing === inst.id && (
+                <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border/40 pt-3">
+                  <div className="flex flex-1 flex-col gap-1">
+                    <SectionLabel>{t('common.sound')}</SectionLabel>
+                    <Select
+                      aria-label={t('common.sound')}
+                      value={inst.type}
+                      onChange={(v) => changeSound(inst.id, v)}
+                      options={sounds}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1">
+                    <SectionLabel>{t('common.beats')}</SectionLabel>
+                    <Select
+                      aria-label={t('common.beats')}
+                      value={inst.beats}
+                      onChange={(v) => changeBeats(inst.id, v)}
+                      options={beatOptions}
+                      className="w-full"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="mt-2 flex items-center gap-3">
                 <Slider
                   aria-label={`${t('common.volume')} ${inst.name}`}
@@ -287,7 +362,7 @@ export function CirclePage() {
         <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border/40 bg-card/40 p-3">
           <div className="flex flex-col gap-1">
             <SectionLabel>{t('common.sound')}</SectionLabel>
-            <Select aria-label={t('common.sound')} value={newType} onChange={setNewType} options={SOUNDS} />
+            <Select aria-label={t('common.sound')} value={newType} onChange={setNewType} options={sounds} />
           </div>
           <div className="flex flex-col gap-1">
             <SectionLabel>{t('common.beats')}</SectionLabel>
@@ -295,10 +370,7 @@ export function CirclePage() {
               aria-label={t('common.beats')}
               value={newBeats}
               onChange={setNewBeats}
-              options={BEAT_OPTIONS.map(([beats, signature]) => ({
-                value: beats,
-                label: `${beats} ${t('common.beats')}${signature ? ` (${signature})` : ''}`,
-              }))}
+              options={beatOptions}
             />
           </div>
           <button

@@ -9,9 +9,9 @@ import { PlayButton } from '@/components/PlayButton'
 import { PresetDialog } from '@/components/PresetDialog'
 import { TapTempo } from '@/components/TapTempo'
 import { Chip, SectionLabel, Select, Slider, Stepper } from '@/components/ui'
-import { playSound, SOUNDS } from '@/lib/audio'
+import { playSound } from '@/lib/audio'
 import { haptic, useFullscreen, useWakeLock } from '@/lib/device'
-import { useT, type TranslationKey } from '@/lib/i18n'
+import { useSoundOptions, useT, type TranslationKey } from '@/lib/i18n'
 import { generateBar, supportsCombos } from '@/lib/rhythm'
 import { useMetronomeEngine } from '@/lib/scheduler'
 import { clamp, cn, MAX_BPM, MIN_BPM, todayISO } from '@/lib/utils'
@@ -32,6 +32,7 @@ const QUARTERS_PER_BAR = 4
 
 export function PracticePage() {
   const { t } = useT()
+  const sounds = useSoundOptions()
   const { bpm, setBpm, practiceConfig, setPracticeConfig, keepAwake } = useMetronome()
   const { complexity, barsPerLine, lines, endless, sound, combos, click, clickAccentSound, clickSound, clickVolume } =
     practiceConfig
@@ -364,7 +365,7 @@ export function PracticePage() {
             patch({ sound: v })
             playSound(v, 0.7)
           }}
-          options={SOUNDS}
+          options={sounds}
           className="flex-1"
         />
       </div>
@@ -410,7 +411,7 @@ export function PracticePage() {
                   patch({ clickAccentSound: v })
                   playSound(v, clickVolume)
                 }}
-                options={SOUNDS}
+                options={sounds}
                 className="w-40"
               />
             </div>
@@ -423,7 +424,7 @@ export function PracticePage() {
                   patch({ clickSound: v })
                   playSound(v, clickVolume)
                 }}
-                options={SOUNDS}
+                options={sounds}
                 className="w-40"
               />
             </div>

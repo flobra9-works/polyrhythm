@@ -3,6 +3,7 @@ export type SoundType =
   | 'kick'
   | 'snare'
   | 'hihat'
+  | 'openhat'
   | 'rim'
   | 'clap'
   | 'tomHigh'
@@ -11,27 +12,25 @@ export type SoundType =
   | 'crash'
   | 'cowbell'
   | 'triangle'
-  | 'piano'
   | 'xylophone'
 
-export const SOUNDS: { value: SoundType; label: string }[] = [
-  { value: 'click', label: 'Metronom' },
-  { value: 'kick', label: 'Bass Drum' },
-  { value: 'snare', label: 'Snare' },
-  { value: 'hihat', label: 'Hi-Hat' },
-  { value: 'rim', label: 'Rimshot' },
-  { value: 'clap', label: 'Clap' },
-  { value: 'tomHigh', label: 'Tom hoch' },
-  { value: 'tomLow', label: 'Tom tief' },
-  { value: 'ride', label: 'Ride' },
-  { value: 'crash', label: 'Crash' },
-  { value: 'cowbell', label: 'Cowbell' },
-  { value: 'triangle', label: 'Triangel' },
-  { value: 'piano', label: 'Klavier' },
-  { value: 'xylophone', label: 'Xylophon' },
+/** Display order in every sound picker; the labels come from the dictionary. */
+export const SOUND_TYPES: SoundType[] = [
+  'click',
+  'kick',
+  'snare',
+  'hihat',
+  'openhat',
+  'rim',
+  'clap',
+  'tomHigh',
+  'tomLow',
+  'ride',
+  'crash',
+  'cowbell',
+  'triangle',
+  'xylophone',
 ]
-
-export const SOUND_LABELS = Object.fromEntries(SOUNDS.map((s) => [s.value, s.label])) as Record<SoundType, string>
 
 let ctx: AudioContext | null = null
 let master: GainNode | null = null
@@ -222,6 +221,15 @@ export function playSound(type: SoundType, volume = 0.8, time = 0): void {
       break
     }
 
+    case 'openhat': {
+      // Same recipe as the closed hat but left to ring, with a little metal
+      // underneath — that long sizzle is the whole difference.
+      const env = envelope(ac, out, t, v * 0.55, 0.42)
+      noise(ac, filter(ac, env, 'highpass', 7000), t, 0.4)
+      metallic(ac, out, t, v * 0.12, 320, 0.35, 'highpass', 8000)
+      break
+    }
+
     case 'rim': {
       const env = envelope(ac, out, t, v * 0.5, 0.04)
       osc(ac, env, t, 'square', 800, 0.04)
@@ -283,25 +291,6 @@ export function playSound(type: SoundType, volume = 0.8, time = 0): void {
         [1.452, 0.7, 0.85],
         [2.07, 0.45, 0.7],
       ])
-      break
-    }
-
-    case 'piano': {
-      struck(
-        ac,
-        out,
-        t,
-        v * 0.55,
-        523.25,
-        1.1,
-        [
-          [1, 1, 1],
-          [2, 0.4, 0.75],
-          [3, 0.18, 0.55],
-          [4.02, 0.08, 0.4],
-        ],
-        'triangle',
-      )
       break
     }
 
