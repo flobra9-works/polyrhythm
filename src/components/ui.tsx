@@ -139,12 +139,15 @@ export function Select<T extends string | number>({
   onChange,
   options,
   className,
+  size = 'md',
   'aria-label': ariaLabel,
 }: {
   value: T
   onChange: (v: T) => void
   options: { value: T; label: string }[]
   className?: string
+  /** `sm` trades padding for label width, for selects that share a row. */
+  size?: 'md' | 'sm'
   'aria-label'?: string
 }) {
   return (
@@ -157,7 +160,8 @@ export function Select<T extends string | number>({
         if (match) onChange(match.value)
       }}
       className={cn(
-        'h-9 rounded-lg border border-border/40 bg-secondary/50 px-3 text-sm text-foreground outline-none focus:border-primary',
+        'h-9 rounded-lg border border-border/40 bg-secondary/50 text-foreground outline-none focus:border-primary',
+        size === 'sm' ? 'px-1.5 text-xs' : 'px-3 text-sm',
         className,
       )}
     >

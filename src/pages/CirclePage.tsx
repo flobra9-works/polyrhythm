@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
-import { ChevronDown, CircleDot, Grid3x3, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { CircleDot, Grid3x3, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
 import { DrumGrid } from '@/components/DrumGrid'
 import { FloatingPlay } from '@/components/FloatingPlay'
@@ -57,7 +57,6 @@ export function CirclePage() {
   })
   const [newType, setNewType] = useState<SoundType>('kick')
   const [newBeats, setNewBeats] = useState(4)
-  const [editing, setEditing] = useState<string | null>(null)
 
   useWakeLock(isPlaying && keepAwake)
 
@@ -199,6 +198,12 @@ export function CirclePage() {
     label: `${beats} ${t('common.beats')}${signature ? ` (${signature})` : ''}`,
   }))
 
+  // The same choice inside an instrument row, where two selects share the width.
+  const shortBeatOptions = BEAT_OPTIONS.map(([beats]) => ({
+    value: beats,
+    label: `${beats} ${t('common.beats')}`,
+  }))
+
   const loadPreset = (data: CirclePreset) => {
     if (typeof data?.bpm === 'number') setBpm(clamp(data.bpm, MIN_BPM, MAX_BPM))
     if (Array.isArray(data?.instruments)) setInstruments(data.instruments)
@@ -272,32 +277,31 @@ export function CirclePage() {
         <ul className="space-y-2">
           {instruments.map((inst, index) => (
             <li key={inst.id} className="rounded-xl border border-border/40 bg-card/40 p-3">
-              <div className="flex items-center gap-3">
+              {/* Sound and beats sit in the row itself: both are changeable while
+                  playing, so hiding them behind a disclosure only costs space. */}
+              <div className="flex items-center gap-1.5">
                 {/* Doubles as the legend for the ring of the same colour. */}
                 <span
                   className="h-3.5 w-3.5 shrink-0 rounded-full ring-2 ring-inset ring-black/10"
                   style={{ background: RING_COLORS[index % RING_COLORS.length] }}
                 />
-                <button
-                  type="button"
-                  aria-expanded={editing === inst.id}
-                  onClick={() => setEditing((id) => (id === inst.id ? null : inst.id))}
-                  className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold">{inst.name}</span>
-                    <span className="block text-[11px] text-muted-foreground">
-                      {inst.beats} {t('common.beats')}
-                    </span>
-                  </span>
-                  <ChevronDown
-                    size={14}
-                    className={cn(
-                      'shrink-0 text-muted-foreground transition-transform',
-                      editing === inst.id && 'rotate-180',
-                    )}
-                  />
-                </button>
+                {/* The sound name is the longer label, so it gets the larger share. */}
+                <Select
+                  size="sm"
+                  aria-label={t('common.sound')}
+                  value={inst.type}
+                  onChange={(v) => changeSound(inst.id, v)}
+                  options={sounds}
+                  className="min-w-0 flex-[3] font-semibold"
+                />
+                <Select
+                  size="sm"
+                  aria-label={t('common.beats')}
+                  value={inst.beats}
+                  onChange={(v) => changeBeats(inst.id, v)}
+                  options={shortBeatOptions}
+                  className="min-w-0 flex-[2]"
+                />
 
                 <button
                   type="button"
@@ -319,31 +323,6 @@ export function CirclePage() {
                   <Trash2 size={16} />
                 </button>
               </div>
-
-              {editing === inst.id && (
-                <div className="mt-3 flex flex-wrap items-end gap-2 border-t border-border/40 pt-3">
-                  <div className="flex flex-1 flex-col gap-1">
-                    <SectionLabel>{t('common.sound')}</SectionLabel>
-                    <Select
-                      aria-label={t('common.sound')}
-                      value={inst.type}
-                      onChange={(v) => changeSound(inst.id, v)}
-                      options={sounds}
-                      className="w-full"
-                    />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1">
-                    <SectionLabel>{t('common.beats')}</SectionLabel>
-                    <Select
-                      aria-label={t('common.beats')}
-                      value={inst.beats}
-                      onChange={(v) => changeBeats(inst.id, v)}
-                      options={beatOptions}
-                      className="w-full"
-                    />
-                  </div>
-                </div>
-              )}
 
               <div className="mt-2 flex items-center gap-3">
                 <Slider
