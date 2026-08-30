@@ -42,8 +42,18 @@ export interface Playhead {
   stepMs: number
   /** Monotonic step counter — restarts the one-shot ripple animations. */
   tick: number
-  /** Position within the bar, 0–1, for the ring around the hub. */
+  /**
+   * Position within the bar, 0–1, at the *end* of the current step. The hub
+   * ring fills to include the step that just sounded, and the sweep hand
+   * animates towards it over one step.
+   */
   progress: number
+  /**
+   * Position within the bar at the *start* of the current step. The drum grid
+   * marks steps rather than animating between them, so it needs where the
+   * playhead is now, not where it is heading.
+   */
+  barPosition: number
   /** Colours of the instruments sounding on this step. */
   hits: string[]
   /** True on beat one of the bar. */

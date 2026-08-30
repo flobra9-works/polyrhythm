@@ -55,8 +55,13 @@ Ansicht. Dort bekommt jedes Instrument eine eigene Zeile, die genau einen Takt
 breit ist und in seine eigene Schrittzahl geteilt wird: drei Schritte stehen also
 in derselben Breite wie vier oder acht, und der Polyrhythmus ist an den
 unterschiedlich breiten Feldern direkt ablesbar. Eine gemeinsame Positionslinie
-über alle Zeilen zeigt, dass es dieselbe Zeit ist. Ab acht Schritten werden
-Vierergruppen durch größere Abstände getrennt. Die Wahl wird gespeichert.
+über alle Zeilen zeigt, dass es dieselbe Zeit ist. Die Wahl wird gespeichert.
+
+Damit das aufgeht, müssen die Felder die Zeile lückenlos kacheln: die Linie
+bildet die Zeit linear auf die Breite ab, jeder Abstand *zwischen* den Feldern
+würde sie also gegenüber dem hervorgehobenen Feld aus dem Tritt bringen. Der
+sichtbare Zwischenraum entsteht deshalb durch Polsterung *innerhalb* der Felder,
+Vierergruppen durch einen kräftigeren Rand statt durch größere Abstände.
 
 In der Mitte des Kreises läuft ein Zeiger, der pro Takt genau eine Umdrehung macht und
 dadurch immer auf den gerade klingenden Beat zeigt. Der Ring um die Nabe füllt

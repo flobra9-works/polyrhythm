@@ -50,6 +50,7 @@ export function CirclePage() {
     stepMs: 500,
     tick: 0,
     progress: 0,
+    barPosition: 0,
     hits: [],
     downbeat: false,
   })
@@ -111,6 +112,7 @@ export function CirclePage() {
       stepMs: stepDuration() * 1000,
       tick: step,
       progress: ((step % steps) + 1) / steps,
+      barPosition: (step % steps) / steps,
       hits,
       downbeat,
     })
@@ -122,7 +124,7 @@ export function CirclePage() {
     setIsPlaying((p) => {
       if (p) {
         setCurrentBeats({})
-        setPlayhead({ angle: 0, stepMs: 500, tick: 0, progress: 0, hits: [], downbeat: false })
+        setPlayhead({ angle: 0, stepMs: 500, tick: 0, progress: 0, barPosition: 0, hits: [], downbeat: false })
       }
       return !p
     })

@@ -20,6 +20,11 @@ interface Props {
  * of steps, so a row of three sits against a row of four at the same width —
  * which is precisely what makes the polyrhythm legible here. A shared playhead
  * line across the rows keeps the common time visible.
+ *
+ * The steps therefore have to tile the row exactly: the position line maps time
+ * linearly onto the width, so any gap or margin between cells would push the
+ * cells out of step with it. The visible spacing comes from padding *inside*
+ * each cell instead, which leaves the tiling untouched.
  */
 export function DrumGrid({ instruments, currentBeats, isPlaying, playhead, onToggleBeat }: Props) {
   const { t } = useT()
@@ -38,7 +43,7 @@ export function DrumGrid({ instruments, currentBeats, isPlaying, playhead, onTog
         const color = RING_COLORS[index % RING_COLORS.length]
         const pattern = inst.pattern ?? Array<boolean>(inst.beats).fill(true)
         const current = currentBeats[inst.id] ?? -1
-        // Groups of four are how drum machines make sixteen steps readable.
+        // Groups of four are how drum machines make many steps readable.
         const groupsOfFour = inst.beats % 4 === 0 && inst.beats > 4
 
         return (
@@ -50,21 +55,18 @@ export function DrumGrid({ instruments, currentBeats, isPlaying, playhead, onTog
             )}
           >
             <div className="mb-2 flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ background: color }}
-              />
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
               <span className="truncate text-xs font-semibold">{inst.name}</span>
               <span className="text-[11px] text-muted-foreground">
                 {inst.beats} {t('common.beats')}
               </span>
             </div>
 
-            <div className="relative flex gap-1">
+            <div className="relative flex">
               {Array.from({ length: inst.beats }).map((_, i) => {
                 const isOn = pattern[i] !== false
                 const isCurrent = isPlaying && i === current
-                const isDownbeat = i === 0
+                const startsGroup = i === 0 || (groupsOfFour && i % 4 === 0)
 
                 return (
                   <button
@@ -73,20 +75,20 @@ export function DrumGrid({ instruments, currentBeats, isPlaying, playhead, onTog
                     aria-pressed={isOn}
                     aria-label={`${inst.name} ${i + 1}`}
                     onClick={onToggleBeat ? () => onToggleBeat(inst.id, i) : undefined}
-                    className={cn(
-                      'h-9 min-w-0 flex-1 rounded-md border transition-all active:scale-95',
-                      isCurrent && 'scale-y-110',
-                      groupsOfFour && i > 0 && i % 4 === 0 && 'ml-2',
-                    )}
-                    style={{
-                      background: isOn ? color : 'transparent',
-                      opacity: isOn ? (isCurrent ? 1 : 0.85) : 1,
-                      borderColor: color,
-                      borderWidth: isDownbeat ? 2 : 1,
-                      borderStyle: isOn ? 'solid' : 'dashed',
-                      boxShadow: isCurrent ? `0 0 0 2px hsl(var(--background)), 0 0 0 4px ${color}` : undefined,
-                    }}
-                  />
+                    className="min-w-0 flex-1 px-[2px] py-0"
+                  >
+                    <span
+                      className={cn('block h-9 rounded-md transition-all', isCurrent && 'scale-y-110')}
+                      style={{
+                        background: isOn ? color : 'transparent',
+                        opacity: isOn ? (isCurrent ? 1 : 0.85) : 1,
+                        borderColor: color,
+                        borderWidth: startsGroup ? 2 : 1,
+                        borderStyle: isOn ? 'solid' : 'dashed',
+                        boxShadow: isCurrent ? `0 0 0 2px hsl(var(--background)), 0 0 0 4px ${color}` : undefined,
+                      }}
+                    />
+                  </button>
                 )
               })}
 
@@ -94,8 +96,8 @@ export function DrumGrid({ instruments, currentBeats, isPlaying, playhead, onTog
               {isPlaying && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute inset-y-0 w-px bg-foreground/30"
-                  style={{ left: `${playhead.progress * 100}%` }}
+                  className="pointer-events-none absolute inset-y-0 w-px bg-foreground/40"
+                  style={{ left: `${playhead.barPosition * 100}%` }}
                 />
               )}
             </div>
