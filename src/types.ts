@@ -66,3 +66,6 @@ export interface PracticeSession {
 }
 
 export type Theme = 'light' | 'dark' | 'system'
+
+/** How the first tab draws the pattern. */
+export type CircleView = 'circle' | 'grid'

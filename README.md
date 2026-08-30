@@ -50,7 +50,15 @@ Farbkreis verteilte Töne, damit sich zwei Ringe nie ähnlich sehen. Die Farben
 sind Theme-Tokens (`--ring-1` … `--ring-8`) mit getrennten Werten für Hell und
 Dunkel. Der farbige Punkt in der Instrumentenliste ist die Legende dazu.
 
-In der Mitte läuft ein Zeiger, der pro Takt genau eine Umdrehung macht und
+Über dem Bild schaltest du zwischen **Kreis** und **Raster** um — der Drumcomputer-
+Ansicht. Dort bekommt jedes Instrument eine eigene Zeile, die genau einen Takt
+breit ist und in seine eigene Schrittzahl geteilt wird: drei Schritte stehen also
+in derselben Breite wie vier oder acht, und der Polyrhythmus ist an den
+unterschiedlich breiten Feldern direkt ablesbar. Eine gemeinsame Positionslinie
+über alle Zeilen zeigt, dass es dieselbe Zeit ist. Ab acht Schritten werden
+Vierergruppen durch größere Abstände getrennt. Die Wahl wird gespeichert.
+
+In der Mitte des Kreises läuft ein Zeiger, der pro Takt genau eine Umdrehung macht und
 dadurch immer auf den gerade klingenden Beat zeigt. Der Ring um die Nabe füllt
 sich über den Takt, der Kern pulsiert auf jeder Zählzeit und stärker auf der
 Eins, und jeder Anschlag schickt eine Welle in der Farbe des Instruments nach

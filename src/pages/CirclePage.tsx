@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
-import { Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { CircleDot, Grid3x3, Plus, Trash2, Volume2, VolumeX } from 'lucide-react'
 import { BpmDial } from '@/components/BpmDial'
+import { DrumGrid } from '@/components/DrumGrid'
 import { FloatingPlay } from '@/components/FloatingPlay'
 import { HeaderActions } from '@/components/HeaderActions'
 import { PresetDialog } from '@/components/PresetDialog'
@@ -9,11 +10,11 @@ import { TapTempo } from '@/components/TapTempo'
 import { SectionLabel, Select, Slider } from '@/components/ui'
 import { playSound, SOUND_LABELS, SOUNDS, type SoundType } from '@/lib/audio'
 import { haptic, useWakeLock } from '@/lib/device'
-import { useT } from '@/lib/i18n'
+import { useT, type TranslationKey } from '@/lib/i18n'
 import { useMetronomeEngine } from '@/lib/scheduler'
-import { clamp, lcm, MAX_BPM, MIN_BPM } from '@/lib/utils'
+import { clamp, cn, lcm, MAX_BPM, MIN_BPM } from '@/lib/utils'
 import { useMetronome } from '@/store/metronome'
-import type { Instrument } from '@/types'
+import type { CircleView, Instrument } from '@/types'
 
 /** Beat counts, with the common time signature they correspond to. */
 const BEAT_OPTIONS: [beats: number, signature?: string][] = [
@@ -29,6 +30,11 @@ const BEAT_OPTIONS: [beats: number, signature?: string][] = [
   [16],
 ]
 
+const VIEWS: { value: CircleView; key: TranslationKey; icon: typeof CircleDot }[] = [
+  { value: 'circle', key: 'circle.viewCircle', icon: CircleDot },
+  { value: 'grid', key: 'circle.viewGrid', icon: Grid3x3 },
+]
+
 interface CirclePreset {
   bpm: number
   instruments: Instrument[]
@@ -36,7 +42,7 @@ interface CirclePreset {
 
 export function CirclePage() {
   const { t } = useT()
-  const { bpm, setBpm, instruments, setInstruments, keepAwake } = useMetronome()
+  const { bpm, setBpm, instruments, setInstruments, circleView, setCircleView, keepAwake } = useMetronome()
   const [isPlaying, setIsPlaying] = useState(false)
   const [currentBeats, setCurrentBeats] = useState<Record<string, number>>({})
   const [playhead, setPlayhead] = useState<Playhead>({
@@ -166,17 +172,49 @@ export function CirclePage() {
         <PresetDialog<CirclePreset> mode="circle" currentData={{ bpm, instruments }} onLoad={loadPreset} />
       </HeaderActions>
 
+      <div className="flex justify-center">
+        <div className="flex gap-1 rounded-xl border border-border/40 bg-card/40 p-1">
+          {VIEWS.map(({ value, key, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={circleView === value}
+              onClick={() => setCircleView(value)}
+              className={cn(
+                'flex select-none items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all',
+                circleView === value
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <Icon size={14} />
+              {t(key)}
+            </button>
+          ))}
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-border/40 bg-card/40 p-3 backdrop-blur-sm">
-        <p className="mb-1 text-center text-xs text-muted-foreground">
-          {t('circle.hint')}
+        <p className="mb-2 text-center text-xs text-muted-foreground">
+          {t(circleView === 'circle' ? 'circle.hint' : 'circle.gridHint')}
         </p>
-        <RhythmCircle
-          instruments={instruments}
-          currentBeats={currentBeats}
-          isPlaying={isPlaying}
-          playhead={playhead}
-          onToggleBeat={toggleBeat}
-        />
+        {circleView === 'circle' ? (
+          <RhythmCircle
+            instruments={instruments}
+            currentBeats={currentBeats}
+            isPlaying={isPlaying}
+            playhead={playhead}
+            onToggleBeat={toggleBeat}
+          />
+        ) : (
+          <DrumGrid
+            instruments={instruments}
+            currentBeats={currentBeats}
+            isPlaying={isPlaying}
+            playhead={playhead}
+            onToggleBeat={toggleBeat}
+          />
+        )}
       </div>
 
       <div className="flex flex-col items-center gap-3">

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { usePersistentState } from '@/lib/storage'
 import { setHapticsEnabled } from '@/lib/device'
 import { defaultCombos } from '@/lib/rhythm'
-import type { Instrument, MetronomeConfig, PracticeConfig } from '@/types'
+import type { CircleView, Instrument, MetronomeConfig, PracticeConfig } from '@/types'
 
 export const DEFAULT_INSTRUMENTS: Instrument[] = [
   { id: '1', type: 'kick', name: 'Bass Drum', beats: 4, volume: 0.8, muted: false, pattern: [true, false, true, false] },
@@ -38,6 +38,8 @@ interface MetronomeStore {
   setBpm: React.Dispatch<React.SetStateAction<number>>
   instruments: Instrument[]
   setInstruments: React.Dispatch<React.SetStateAction<Instrument[]>>
+  circleView: CircleView
+  setCircleView: React.Dispatch<React.SetStateAction<CircleView>>
   metronomeConfig: MetronomeConfig
   setMetronomeConfig: React.Dispatch<React.SetStateAction<MetronomeConfig>>
   practiceConfig: PracticeConfig
@@ -53,6 +55,7 @@ const Ctx = createContext<MetronomeStore | null>(null)
 export function MetronomeProvider({ children }: { children: ReactNode }) {
   const [bpm, setBpm] = usePersistentState('bpm', 120)
   const [instruments, setInstruments] = usePersistentState<Instrument[]>('instruments', DEFAULT_INSTRUMENTS)
+  const [circleView, setCircleView] = usePersistentState<CircleView>('circleView', 'circle')
   const [storedMetronome, setMetronomeConfig] = usePersistentState<MetronomeConfig>('metronome', DEFAULT_METRONOME)
   const [storedPractice, setPracticeConfig] = usePersistentState<PracticeConfig>('practice', DEFAULT_PRACTICE)
   const [haptics, setHaptics] = usePersistentState('haptics', true)
@@ -78,6 +81,8 @@ export function MetronomeProvider({ children }: { children: ReactNode }) {
         setBpm,
         instruments,
         setInstruments,
+        circleView,
+        setCircleView,
         metronomeConfig,
         setMetronomeConfig,
         practiceConfig,

@@ -37,6 +37,10 @@ const en = {
   'presets.empty': 'No presets saved yet.',
 
   'circle.hint': 'Tap a position on a ring to switch beats on and off',
+  'circle.gridHint': 'Tap a step to switch it on and off',
+  'circle.view': 'View',
+  'circle.viewCircle': 'Circle',
+  'circle.viewGrid': 'Grid',
   'circle.instruments': 'Instruments',
   'circle.empty': 'No instrument yet. Add one below.',
 
@@ -142,6 +146,10 @@ const de: Record<TranslationKey, string> = {
   'presets.empty': 'Noch keine Presets gespeichert.',
 
   'circle.hint': 'Tippe auf eine Position im Ring, um Beats ein-/auszuschalten',
+  'circle.gridHint': 'Tippe auf einen Schritt, um ihn ein-/auszuschalten',
+  'circle.view': 'Ansicht',
+  'circle.viewCircle': 'Kreis',
+  'circle.viewGrid': 'Raster',
   'circle.instruments': 'Instrumente',
   'circle.empty': 'Noch kein Instrument. Füge unten eines hinzu.',
 
